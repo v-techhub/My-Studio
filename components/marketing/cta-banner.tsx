@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { BlurFade } from "@/components/ui/blur-fade";
+import { BorderBeam } from "@/components/ui/border-beam";
 
 export function CtaBanner() {
   return (
     <section className="border-b border-border p-4 sm:p-6">
+      <BlurFade inView>
       <div
         className="relative overflow-hidden rounded-xl border border-blue-500/20 px-6 py-16 text-center shadow-[0_20px_50px_-20px_rgba(37,99,235,0.45)] sm:px-12 sm:py-22"
         style={{
@@ -10,6 +13,7 @@ export function CtaBanner() {
             "linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #2563eb 100%)",
         }}
       >
+        <BorderBeam size={220} duration={8} colorFrom="#ffffff" colorTo="#93c5fd" />
         {/* Subtle geometric wireframe pill & diagonal line accents matching reference */}
         <svg
           aria-hidden="true"
@@ -75,6 +79,7 @@ export function CtaBanner() {
           </div>
         </div>
       </div>
+      </BlurFade>
     </section>
   );
 }

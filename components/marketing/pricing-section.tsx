@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { Check } from "lucide-react";
+import { BlurFade } from "@/components/ui/blur-fade";
+import { BorderBeam } from "@/components/ui/border-beam";
 import { cn } from "@/lib/utils";
 
 const tiers = [
@@ -71,7 +73,7 @@ export function PricingSection() {
   return (
     <section id="pricing" className="border-b border-border">
       {/* Header */}
-      <div className="border-b border-border px-4 pt-14 pb-12 text-center sm:px-8">
+      <BlurFade inView className="border-b border-border px-4 pt-14 pb-12 text-center sm:px-8">
         <h2 className="text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
           Pricing that scales with you
         </h2>
@@ -79,7 +81,7 @@ export function PricingSection() {
           Start completely free for your solo freelance workflow. Upgrade only
           when your studio grows.
         </p>
-      </div>
+      </BlurFade>
 
       {/* Billing Toggle straddling the horizontal divider */}
       <div className="relative flex justify-center">
@@ -130,18 +132,23 @@ export function PricingSection() {
 
       {/* 3-Column Pricing Grid */}
       <div className="grid grid-cols-1 gap-5 px-6 pt-10 pb-16 sm:px-10 lg:grid-cols-3">
-        {tiers.map((tier) => {
+        {tiers.map((tier, idx) => {
           const price = billing === "monthly" ? tier.monthly : tier.yearly;
           return (
-            <div
+            <BlurFade
               key={tier.name}
+              inView
+              delay={idx * 0.08}
               className={cn(
-                "flex flex-col justify-between rounded-2xl border p-6 sm:p-7",
+                "relative flex flex-col justify-between overflow-hidden rounded-2xl border p-6 sm:p-7",
                 tier.highlighted
                   ? "border-border bg-card shadow-[0_14px_40px_-14px_rgba(15,23,42,0.14)] dark:shadow-[0_14px_40px_-14px_rgba(0,0,0,0.7)]"
                   : "border-border/80 bg-surface"
               )}
             >
+              {tier.highlighted && (
+                <BorderBeam size={180} duration={7} colorFrom="#3b82f6" colorTo="#93c5fd" />
+              )}
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-semibold text-foreground">
@@ -192,7 +199,7 @@ export function PricingSection() {
                   ))}
                 </ul>
               </div>
-            </div>
+            </BlurFade>
           );
         })}
       </div>

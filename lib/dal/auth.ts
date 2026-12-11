@@ -6,6 +6,8 @@ import type { Profile, Workspace } from "@/types/database";
 export interface CurrentUser {
   id: string;
   email: string;
+  fullName: string;
+  avatarUrl: string | null;
   profile: Profile | null;
 }
 
@@ -26,9 +28,26 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     return null;
   }
 
-  const userId = claimsData.claims.sub;
-  const email =
-    typeof claimsData.claims.email === "string" ? claimsData.claims.email : "";
+  const claims = claimsData.claims as Record<string, unknown>;
+  const userId = String(claims.sub);
+  const email = typeof claims.email === "string" ? claims.email : "";
+  const userMeta =
+    claims.user_metadata && typeof claims.user_metadata === "object"
+      ? (claims.user_metadata as Record<string, unknown>)
+      : {};
+
+  const metaName =
+    typeof userMeta.full_name === "string"
+      ? userMeta.full_name
+      : typeof userMeta.name === "string"
+        ? userMeta.name
+        : "";
+  const metaAvatar =
+    typeof userMeta.avatar_url === "string"
+      ? userMeta.avatar_url
+      : typeof userMeta.picture === "string"
+        ? userMeta.picture
+        : null;
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -36,9 +55,18 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     .eq("id", userId)
     .maybeSingle<Profile>();
 
+  const resolvedEmail = profile?.email || email;
+  const resolvedName =
+    profile?.full_name?.trim() ||
+    metaName.trim() ||
+    resolvedEmail.split("@")[0] ||
+    "User";
+
   return {
     id: userId,
-    email: profile?.email ?? email,
+    email: resolvedEmail,
+    fullName: resolvedName,
+    avatarUrl: metaAvatar,
     profile: profile ?? null,
   };
 }

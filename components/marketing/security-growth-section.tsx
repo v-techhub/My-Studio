@@ -4,6 +4,7 @@ import * as React from "react";
 import createGlobe from "cobe";
 import { useTheme } from "next-themes";
 import { Lock } from "lucide-react";
+import { BlurFade } from "@/components/ui/blur-fade";
 
 function InteractiveGlobe() {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
@@ -84,7 +85,7 @@ export function SecurityGrowthSection() {
 
         <div className="min-w-0 flex-1">
           {/* Header */}
-          <div className="border-b border-border px-4 py-14 text-center sm:px-8">
+          <BlurFade inView className="border-b border-border px-4 py-14 text-center sm:px-8">
             <h2 className="text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
               Built for Secure Growth
             </h2>
@@ -92,7 +93,7 @@ export function SecurityGrowthSection() {
               Enterprise-grade privacy for every client workspace, designed to
               scale effortlessly from your first client to your full roster.
             </p>
-          </div>
+          </BlurFade>
 
           {/* 2-Column Split */}
           <div className="grid grid-cols-1 md:grid-cols-2">

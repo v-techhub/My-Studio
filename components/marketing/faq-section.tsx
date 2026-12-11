@@ -3,6 +3,7 @@
 import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ChevronDown } from "lucide-react";
+import { BlurFade } from "@/components/ui/blur-fade";
 import { cn } from "@/lib/utils";
 
 const faqs = [
@@ -37,7 +38,7 @@ export function FaqSection() {
 
   return (
     <section id="faq" className="border-b border-border">
-      <div className="border-b border-border px-4 py-14 text-center sm:px-8">
+      <BlurFade inView className="border-b border-border px-4 py-14 text-center sm:px-8">
         <h2 className="text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
           Frequently Asked Questions
         </h2>
@@ -45,7 +46,7 @@ export function FaqSection() {
           Answers to common questions about MYStudio and how it works. If you
           have any other questions, please don&apos;t hesitate to reach out.
         </p>
-      </div>
+      </BlurFade>
 
       {/* Separated floating card accordion matching the reference */}
       <div className="mx-auto max-w-2xl px-6 py-12 sm:py-16">

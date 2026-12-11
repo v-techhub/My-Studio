@@ -13,6 +13,8 @@ import {
   Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BlurFade } from "@/components/ui/blur-fade";
+import { BorderBeam } from "@/components/ui/border-beam";
 
 const STEP_DURATION_MS = 5500;
 
@@ -242,7 +244,7 @@ export function FeatureShowcase() {
   return (
     <section id="features" className="border-b border-border">
       {/* Header Band */}
-      <div className="border-b border-border px-4 py-14 text-center sm:px-8">
+      <BlurFade inView className="border-b border-border px-4 py-14 text-center sm:px-8">
         <h2 className="text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
           Simple. Seamless. Smart.
         </h2>
@@ -250,7 +252,7 @@ export function FeatureShowcase() {
           Discover how MYStudio turns fragmented client work into a calm,
           structured workflow in four simple steps.
         </p>
-      </div>
+      </BlurFade>
 
       {/* 2-Column Split */}
       <div className="grid grid-cols-1 items-center gap-8 px-6 py-12 sm:px-10 sm:py-16 lg:grid-cols-12">
@@ -299,9 +301,10 @@ export function FeatureShowcase() {
           })}
         </div>
 
-        {/* Right: Framed Cross-Fading Preview Panel */}
+        {/* Right: Framed Cross-Fading Preview Panel with official BorderBeam */}
         <div className="lg:col-span-7">
           <div className="relative h-[340px] overflow-hidden rounded-2xl border border-border bg-surface shadow-xs sm:h-[380px]">
+            <BorderBeam size={180} duration={8} colorFrom="#3b82f6" colorTo="#93c5fd" />
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeIndex}

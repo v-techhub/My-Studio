@@ -2,10 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import {
   Layers,
-  Play,
-  X,
   MessageSquare,
   CheckCircle2,
   FileText,
@@ -13,14 +12,26 @@ import {
   Clock,
   Lock,
 } from "lucide-react";
+import { BlurFade } from "@/components/ui/blur-fade";
+import { BorderBeam } from "@/components/ui/border-beam";
+import { FlickeringGrid } from "@/components/ui/flickering-grid";
+import { LineShadowText } from "@/components/ui/line-shadow-text";
 
 export function HeroSection() {
-  const [modalOpen, setModalOpen] = React.useState(false);
+  const { resolvedTheme } = useTheme();
 
   return (
     <section id="hero" className="relative border-b border-border">
-      {/* Soft radial royal-blue/sky-blue aura matching the reference */}
+      {/* Soft radial royal-blue/sky-blue aura + subtle official FlickeringGrid */}
       <div className="relative overflow-hidden px-4 pt-16 pb-16 sm:px-8 sm:pt-20 md:pt-24">
+        <FlickeringGrid
+          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[420px] w-full [mask-image:radial-gradient(480px_circle_at_center,white,transparent)]"
+          squareSize={4}
+          gridGap={6}
+          color="#3b82f6"
+          maxOpacity={resolvedTheme === "light" ? 0.16 : 0.24}
+          flickerChance={0.12}
+        />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[440px] rounded-b-2xl opacity-90 dark:opacity-45"
@@ -32,45 +43,60 @@ export function HeroSection() {
 
         <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
           {/* Announcement pill */}
-          <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-border bg-background/90 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-2xs backdrop-blur-xs">
-            <Layers className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-            <span>Built for independent freelancers &amp; studios</span>
-          </div>
+          <BlurFade delay={0.04} offset={8}>
+            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-border bg-background/90 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-2xs backdrop-blur-xs">
+              <Layers className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+              <span>Built for independent freelancers &amp; studios</span>
+            </div>
+          </BlurFade>
 
-          {/* 2-line display H1 */}
-          <h1 className="text-4xl font-semibold tracking-[-0.04em] text-foreground sm:text-5xl md:text-[3.65rem] md:leading-[1.06]">
-            One calm workspace
-            <br />
-            for every client project
-          </h1>
+          {/* 2-line display H1 with official LineShadowText */}
+          <BlurFade delay={0.12} offset={10}>
+            <h1 className="text-4xl font-semibold tracking-[-0.04em] text-foreground sm:text-5xl md:text-[3.65rem] md:leading-[1.06]">
+              One calm{" "}
+              <LineShadowText
+                shadowColor={resolvedTheme === "light" ? "#2563eb" : "#60a5fa"}
+                className="italic"
+              >
+                workspace
+              </LineShadowText>
+              <br />
+              for every client project
+            </h1>
+          </BlurFade>
 
           {/* Subtitle */}
-          <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Replace scattered WhatsApp threads, Google Drive links, and messy
-            task boards. Invite clients with one private link and manage
-            messages, tasks, and files in one organized workspace.
-          </p>
+          <BlurFade delay={0.2} offset={10}>
+            <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Replace scattered WhatsApp threads, Google Drive links, and messy
+              task boards. Invite clients with one private link and manage
+              messages, tasks, and files in one organized workspace.
+            </p>
+          </BlurFade>
 
           {/* CTA Row */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/login"
-              className="inline-flex h-10 items-center justify-center rounded-full bg-blue-600 px-6 text-sm font-medium text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_2px_10px_-2px_rgba(37,99,235,0.5)] transition hover:bg-blue-700"
-            >
-              Try for Free
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-background px-6 text-sm font-medium text-foreground shadow-2xs transition hover:bg-muted"
-            >
-              Log in
-            </Link>
-          </div>
+          <BlurFade delay={0.28} offset={10}>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/login"
+                className="inline-flex h-10 items-center justify-center rounded-full bg-blue-600 px-6 text-sm font-medium text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_2px_10px_-2px_rgba(37,99,235,0.5)] transition hover:bg-blue-700"
+              >
+                Try for Free
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-background px-6 text-sm font-medium text-foreground shadow-2xs transition hover:bg-muted"
+              >
+                Log in
+              </Link>
+            </div>
+          </BlurFade>
         </div>
 
-        {/* Hero Showcase Frame (matches Magic UI HeroVideoDialog frame) */}
-        <div className="relative z-10 mx-auto mt-14 max-w-5xl">
+        {/* Hero Showcase Frame with official BorderBeam */}
+        <BlurFade delay={0.36} offset={16} className="relative z-10 mx-auto mt-14 max-w-5xl">
           <div className="group relative overflow-hidden rounded-2xl border border-border bg-card shadow-[0_24px_60px_-20px_rgba(15,23,42,0.16)] dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]">
+            <BorderBeam size={240} duration={10} colorFrom="#3b82f6" colorTo="#93c5fd" />
             {/* Subtle top bar */}
             <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-2.5">
               <div className="flex items-center gap-1.5">
@@ -240,114 +266,10 @@ export function HeroSection() {
                 </div>
               </div>
 
-              {/* Centered pulsing royal-blue play button (matching HeroVideoDialog) */}
-              <button
-                type="button"
-                onClick={() => setModalOpen(true)}
-                aria-label="Preview interactive workspace walkthrough"
-                className="absolute inset-0 flex items-center justify-center bg-background/10 transition hover:bg-background/20 cursor-pointer"
-              >
-                <span className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-500/15 backdrop-blur-xs transition-transform duration-200 group-hover:scale-105">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-[0_8px_24px_-4px_rgba(37,99,235,0.65),inset_0_1px_0_0_rgba(255,255,255,0.3)] transition-transform duration-200 group-hover:scale-105">
-                    <Play className="ml-0.5 h-5 w-5 fill-current" />
-                  </span>
-                </span>
-              </button>
             </div>
           </div>
-        </div>
+        </BlurFade>
       </div>
-
-      {/* Interactive preview modal */}
-      {modalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="MYStudio Walkthrough"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-          onClick={() => setModalOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <h3 className="text-base font-semibold text-foreground">
-                  How MYStudio replaces 4 scattered tools
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  From project creation to client sign-off in under 60 seconds.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close modal"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {[
-                {
-                  step: "01",
-                  title: "Create a client project",
-                  desc: "Set scope, status, and deadlines from your central freelancer dashboard.",
-                },
-                {
-                  step: "02",
-                  title: "Share one private link",
-                  desc: "Your client verifies their email and enters only the project they belong to.",
-                },
-                {
-                  step: "03",
-                  title: "Chat & track tasks together",
-                  desc: "Real-time messages and shared tasks eliminate lost WhatsApp feedback.",
-                },
-                {
-                  step: "04",
-                  title: "Keep files private & organized",
-                  desc: "Every deliverable lives in a private repository with scoped access.",
-                },
-              ].map((item) => (
-                <div
-                  key={item.step}
-                  className="rounded-xl border border-border bg-surface p-4"
-                >
-                  <span className="font-mono text-[11px] font-medium text-blue-600 dark:text-blue-400">
-                    STEP {item.step}
-                  </span>
-                  <h4 className="mt-1 text-sm font-semibold text-foreground">
-                    {item.title}
-                  </h4>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="h-9 rounded-full border border-border px-4 text-xs font-medium text-foreground hover:bg-muted cursor-pointer"
-              >
-                Close
-              </button>
-              <Link
-                href="/login"
-                className="inline-flex h-9 items-center justify-center rounded-full bg-blue-600 px-5 text-xs font-medium text-white hover:bg-blue-700"
-              >
-                Create your workspace
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

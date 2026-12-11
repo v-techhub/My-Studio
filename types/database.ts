@@ -16,6 +16,11 @@ export interface Profile {
   email: string;
   full_name: string;
   avatar_path: string | null;
+  discipline: string | null;
+  client_volume: string | null;
+  replaced_tools: string[];
+  accent_color: string;
+  onboarding_completed_at: string | null;
   created_at: string;
   updated_at: string;
 }

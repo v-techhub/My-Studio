@@ -4,14 +4,11 @@ import * as React from "react";
 import { motion, useInView } from "motion/react";
 import {
   MessageSquare,
-  FolderLock,
-  CheckSquare,
-  Mail,
-  FileText,
-  Calendar,
-  Link2,
 } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
+import { BlurFade } from "@/components/ui/blur-fade";
+import { OrbitingCircles } from "@/components/ui/orbiting-circles";
+import { ToolBrandIcon } from "@/components/onboarding/tool-icons";
 
 /* -------------------------------------------------------------------------- */
 /* Card 1: Real-time Streaming Chat (types out character-by-character)        */
@@ -98,88 +95,49 @@ function StreamingChatVisual() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Card 2: OrbitingCircles (3 concentric radial rings + bottom fade mask)     */
+/* Card 2: Official Magic UI OrbitingCircles with Real Brand App Icons        */
 /* -------------------------------------------------------------------------- */
 function OrbitingHubVisual() {
   return (
     <div className="relative flex h-68 items-center justify-center overflow-hidden">
-      {/* 3 Soft Concentric Rings */}
-      <div className="absolute h-32 w-32 rounded-full border border-border/70 bg-gradient-to-b from-zinc-100/70 to-transparent dark:from-zinc-800/40" />
-      <div className="absolute h-52 w-52 rounded-full border border-border/60 bg-gradient-to-b from-zinc-100/50 to-transparent dark:from-zinc-800/25" />
-      <div className="absolute h-72 w-72 rounded-full border border-border/45 bg-gradient-to-b from-zinc-100/35 to-transparent dark:from-zinc-800/15" />
-
-      {/* Inner Orbit (clockwise, 18s) */}
-      <div
-        className="absolute h-32 w-32"
-        style={{ animation: "orbit-spin 18s linear infinite" }}
-      >
-        <div
-          className="absolute -top-4 left-1/2 -translate-x-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-blue-600 text-white shadow-md"
-          style={{ animation: "orbit-counter-spin 18s linear infinite" }}
-        >
-          <MessageSquare className="h-4 w-4" />
-        </div>
-        <div
-          className="absolute -bottom-4 left-1/2 -translate-x-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-emerald-500 text-white shadow-sm"
-          style={{ animation: "orbit-counter-spin 18s linear infinite" }}
-        >
-          <CheckSquare className="h-3.5 w-3.5" />
-        </div>
+      {/* Center New MYStudio Logo Hub */}
+      <div className="relative z-10 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#09090b] shadow-xl">
+        <BrandLogo
+          showWordmark={false}
+          iconClassName="h-14 w-14 rounded-2xl border-0"
+        />
       </div>
 
-      {/* Middle Orbit (counter-clockwise, 26s) */}
-      <div
-        className="absolute h-52 w-52"
-        style={{ animation: "orbit-counter-spin 26s linear infinite" }}
-      >
-        <div
-          className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-zinc-900 text-white shadow-md dark:bg-zinc-100 dark:text-zinc-900"
-          style={{ animation: "orbit-spin 26s linear infinite" }}
-        >
-          <FolderLock className="h-4 w-4" />
-        </div>
-        <div
-          className="absolute bottom-6 left-2 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-indigo-500 text-white shadow-sm"
-          style={{ animation: "orbit-spin 26s linear infinite" }}
-        >
-          <Link2 className="h-4 w-4" />
-        </div>
-      </div>
+      {/* Outer Ring: Real Brand App Icons */}
+      <OrbitingCircles iconSize={40} radius={108} duration={24}>
+        {["WhatsApp", "Google Drive", "Trello", "Gmail"].map((id) => (
+          <div
+            key={id}
+            title={id}
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card shadow-md"
+          >
+            <ToolBrandIcon id={id} className="h-5 w-5" />
+          </div>
+        ))}
+      </OrbitingCircles>
 
-      {/* Outer Orbit (clockwise, 34s) */}
-      <div
-        className="absolute h-72 w-72"
-        style={{ animation: "orbit-spin 34s linear infinite" }}
-      >
-        <div
-          className="absolute top-6 left-10 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-amber-500 shadow-sm"
-          style={{ animation: "orbit-counter-spin 34s linear infinite" }}
-        >
-          <FileText className="h-4 w-4" />
-        </div>
-        <div
-          className="absolute right-1 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-zinc-900 text-white shadow-md dark:bg-zinc-800"
-          style={{ animation: "orbit-counter-spin 34s linear infinite" }}
-        >
-          <Calendar className="h-4 w-4" />
-        </div>
-        <div
-          className="absolute bottom-10 right-16 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-rose-500 shadow-sm"
-          style={{ animation: "orbit-counter-spin 34s linear infinite" }}
-        >
-          <Mail className="h-3.5 w-3.5" />
-        </div>
-      </div>
-
-      {/* Center Royal Blue Hub */}
-      <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 shadow-[0_10px_28px_-4px_rgba(37,99,235,0.6),inset_0_1px_0_0_rgba(255,255,255,0.3)]">
-        <BrandLogo showWordmark={false} />
-      </div>
+      {/* Inner Reverse Ring */}
+      <OrbitingCircles iconSize={34} radius={62} reverse speed={1.3}>
+        {["Notion", "Slack"].map((id) => (
+          <div
+            key={id}
+            title={id}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card shadow-sm"
+          >
+            <ToolBrandIcon id={id} className="h-4.5 w-4.5" />
+          </div>
+        ))}
+      </OrbitingCircles>
 
       {/* Bottom fade mask so lower orbits melt cleanly into the card */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-20 bg-gradient-to-t from-background via-background/70 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 bg-gradient-to-t from-background via-background/70 to-transparent"
       />
     </div>
   );
@@ -422,7 +380,7 @@ export function BentoSection() {
 
         <div className="min-w-0 flex-1">
           {/* Section Header */}
-          <div className="border-b border-border px-4 py-14 text-center sm:px-8">
+          <BlurFade inView className="border-b border-border px-4 py-14 text-center sm:px-8">
             <h2 className="text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
               Empower Your Client Workflow
             </h2>
@@ -430,7 +388,7 @@ export function BentoSection() {
               Everything you and your client need for real-time collaboration,
               organized tasks, and private project files in one calm workspace.
             </p>
-          </div>
+          </BlurFade>
 
           {/* 2x2 Architectural Bento Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2">

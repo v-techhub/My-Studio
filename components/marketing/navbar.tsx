@@ -15,7 +15,7 @@ const navItems = [
   { label: "Pricing", href: "#pricing", id: "pricing" },
 ];
 
-export function Navbar() {
+export function Navbar({ authSlot }: { authSlot?: React.ReactNode }) {
   const { resolvedTheme, setTheme } = useTheme();
   const [activeId, setActiveId] = React.useState("hero");
   const [mobileOpen, setMobileOpen] = React.useState(false);
@@ -91,12 +91,14 @@ export function Navbar() {
 
         {/* Right actions */}
         <div className="flex items-center gap-1.5">
-          <Link
-            href="/login"
-            className="hidden h-8 items-center justify-center rounded-full bg-blue-600 px-4 text-[13px] font-medium text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),0_1px_2px_0_rgba(37,99,235,0.35)] transition hover:bg-blue-700 sm:inline-flex"
-          >
-            Try for free
-          </Link>
+          {authSlot ?? (
+            <Link
+              href="/login"
+              className="hidden h-8 items-center justify-center rounded-full bg-blue-600 px-4 text-[13px] font-medium text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),0_1px_2px_0_rgba(37,99,235,0.35)] transition hover:bg-blue-700 sm:inline-flex"
+            >
+              Try for free
+            </Link>
+          )}
 
           <button
             type="button"
