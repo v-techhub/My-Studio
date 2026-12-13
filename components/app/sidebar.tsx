@@ -23,6 +23,7 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
@@ -30,6 +31,7 @@ import {
 } from "@/components/ui/sidebar";
 import { signOutAction } from "@/features/auth/actions";
 import { resolveAccent } from "@/lib/accent";
+import type { SidebarProjectLink } from "@/lib/dal/dashboard";
 import { cn } from "@/lib/utils";
 
 const workspaceNav = [
@@ -51,6 +53,7 @@ export function AppSidebar({
   userEmail,
   userInitials,
   avatarUrl,
+  activeProjects = [],
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   studioName: string;
@@ -60,6 +63,7 @@ export function AppSidebar({
   userEmail: string;
   userInitials: string;
   avatarUrl?: string | null;
+  activeProjects?: SidebarProjectLink[];
 }) {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
@@ -125,6 +129,44 @@ export function AppSidebar({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {activeProjects.length > 0 && (
+          <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroupLabel>Active Projects</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {activeProjects.map((proj) => {
+                  const href = `/projects/${proj.id}`;
+                  const isActive = pathname.startsWith(href);
+                  return (
+                    <SidebarMenuItem key={proj.id}>
+                      <SidebarMenuButton asChild isActive={isActive}>
+                        <Link href={href}>
+                          <span
+                            className={cn(
+                              "h-2 w-2 shrink-0 rounded-full",
+                              proj.status === "on_hold"
+                                ? "bg-amber-500"
+                                : palette.dot
+                            )}
+                          />
+                          <span className="truncate">{proj.name}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                      {proj.unreadCount > 0 && (
+                        <SidebarMenuBadge
+                          className={cn("font-mono text-[10px]", palette.text)}
+                        >
+                          {proj.unreadCount}
+                        </SidebarMenuBadge>
+                      )}
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
 
         <SidebarGroup>
           <SidebarGroupLabel>Studio</SidebarGroupLabel>

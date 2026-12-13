@@ -12,6 +12,15 @@ const PROTECTED_PREFIXES = [
 const AUTH_ROUTES = ["/login", "/signup", "/forgot-password"];
 
 export async function updateSession(request: NextRequest) {
+  // Defensive fallback: if Supabase OAuth/email redirects to `/?code=...`
+  // instead of `/auth/callback?code=...`, forward cleanly to `/auth/callback`.
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname === "/" && searchParams.has("code")) {
+    const callbackUrl = request.nextUrl.clone();
+    callbackUrl.pathname = "/auth/callback";
+    return NextResponse.redirect(callbackUrl);
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const { url, key, isConfigured } = getSupabaseEnv();
@@ -39,8 +48,6 @@ export async function updateSession(request: NextRequest) {
   // Validates the JWT and refreshes expired access tokens safely.
   const { data } = await supabase.auth.getClaims();
   const isAuthenticated = Boolean(data?.claims?.sub);
-
-  const { pathname } = request.nextUrl;
 
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)

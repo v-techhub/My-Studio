@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteUrl, getSupabaseEnv } from "@/lib/supabase/env";
 import {
@@ -23,6 +24,24 @@ function sanitizeNextPath(raw?: string | null): string {
     return "/dashboard";
   }
   return raw;
+}
+
+async function resolveOrigin(): Promise<string> {
+  const hdrs = await headers();
+  const origin = hdrs.get("origin");
+  if (origin && /^https?:\/\//i.test(origin)) {
+    return origin.replace(/\/+$/, "");
+  }
+  const host = hdrs.get("x-forwarded-host") ?? hdrs.get("host");
+  if (host) {
+    const proto =
+      hdrs.get("x-forwarded-proto") ??
+      (host.startsWith("localhost") || host.startsWith("127.0.0.1")
+        ? "http"
+        : "https");
+    return `${proto}://${host}`;
+  }
+  return getSiteUrl().replace(/\/+$/, "");
 }
 
 export async function signInAction(formData: FormData): Promise<AuthActionResult> {
@@ -77,7 +96,7 @@ export async function signUpAction(formData: FormData): Promise<AuthActionResult
   }
 
   const supabase = await createClient();
-  const siteUrl = getSiteUrl();
+  const siteUrl = await resolveOrigin();
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -126,7 +145,7 @@ export async function forgotPasswordAction(
   }
 
   const supabase = await createClient();
-  const siteUrl = getSiteUrl();
+  const siteUrl = await resolveOrigin();
 
   const { error } = await supabase.auth.resetPasswordForEmail(
     parsed.data.email,
@@ -225,7 +244,7 @@ export async function signInWithGoogleAction(nextPath?: string) {
   }
 
   const supabase = await createClient();
-  const siteUrl = getSiteUrl();
+  const siteUrl = await resolveOrigin();
   const safeNext = sanitizeNextPath(nextPath);
 
   const { data, error } = await supabase.auth.signInWithOAuth({
