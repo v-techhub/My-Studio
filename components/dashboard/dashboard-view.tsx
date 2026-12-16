@@ -15,30 +15,32 @@ import {
   Activity,
   Link2,
   Circle,
+  CheckSquare,
+  FolderLock,
 } from "lucide-react";
 import { toggleTaskDoneAction } from "@/features/tasks/quick-actions";
 import { NumberTicker } from "@/components/magicui/number-ticker";
+import { StudioToast, useStudioToast } from "@/components/ui/studio-toast";
 import { resolveAccent } from "@/lib/accent";
 import type { DashboardData, DashboardTaskItem } from "@/lib/dal/dashboard";
 import { cn } from "@/lib/utils";
 
 type TaskFilter = "all" | "mine" | "client";
 
-function getDeadlineMeta(isoDate: string): {
+function getDeadlineMeta(
+  isoDate: string,
+  todayIso: string
+): {
   label: string;
   tone: "overdue" | "soon" | "normal";
 } {
-  const today = new Date();
-  const startOfToday = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate()
-  );
+  const [ty, tm, td] = todayIso.split("-").map(Number);
+  const startOfToday = Date.UTC(ty, (tm || 1) - 1, td || 1);
   const [y, m, d] = isoDate.split("-").map(Number);
   if (!y || !m || !d) return { label: isoDate, tone: "normal" };
-  const target = new Date(y, m - 1, d);
+  const targetMs = Date.UTC(y, m - 1, d);
   const diffDays = Math.round(
-    (target.getTime() - startOfToday.getTime()) / (1000 * 60 * 60 * 24)
+    (targetMs - startOfToday) / (1000 * 60 * 60 * 24)
   );
 
   if (diffDays < 0) {
@@ -48,9 +50,10 @@ function getDeadlineMeta(isoDate: string): {
   if (diffDays === 1) return { label: "Tomorrow", tone: "soon" };
   if (diffDays <= 7) return { label: `In ${diffDays}d`, tone: "soon" };
   return {
-    label: target.toLocaleDateString("en-US", {
+    label: new Date(targetMs).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
+      timeZone: "UTC",
     }),
     tone: "normal",
   };
@@ -67,6 +70,7 @@ export function DashboardView({
   studioName,
   discipline,
   accentColor,
+  todayIso,
   data,
   needsProfileBackfill = false,
 }: {
@@ -74,6 +78,7 @@ export function DashboardView({
   studioName: string;
   discipline?: string | null;
   accentColor?: string | null;
+  todayIso: string;
   data: DashboardData;
   needsProfileBackfill?: boolean;
 }) {
@@ -83,6 +88,7 @@ export function DashboardView({
     () => new Set()
   );
   const [togglingId, setTogglingId] = React.useState<string | null>(null);
+  const { toast, showToast } = useStudioToast();
 
   const handleToggleTask = async (task: DashboardTaskItem) => {
     const isNowDone = !completedIds.has(task.id);
@@ -108,6 +114,13 @@ export function DashboardView({
         else next.add(task.id);
         return next;
       });
+      showToast(result.error, "error");
+    } else {
+      showToast(
+        isNowDone
+          ? `Completed "${task.title}"`
+          : `Reopened "${task.title}"`
+      );
     }
   };
 
@@ -351,12 +364,21 @@ export function DashboardView({
                       ? Math.round((project.doneTasks / project.totalTasks) * 100)
                       : 0;
                   return (
-                    <Link
+                    <div
                       key={project.id}
-                      href={`/projects/${project.id}`}
-                      className="group flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition hover:bg-surface/70"
+                      className="group relative flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-surface/75"
                     >
-                      <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={cn(
+                          "pointer-events-none absolute top-2.5 bottom-2.5 left-0 w-[2px] rounded-r-full opacity-0 transition-opacity duration-150 group-hover:opacity-100",
+                          palette.bg
+                        )}
+                      />
+
+                      <Link
+                        href={`/projects/${project.id}`}
+                        className="flex min-w-0 flex-1 items-center gap-3"
+                      >
                         <span
                           className={cn(
                             "h-2 w-2 shrink-0 rounded-full",
@@ -369,7 +391,7 @@ export function DashboardView({
                         />
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="truncate text-sm font-medium text-foreground">
+                            <span className="truncate text-sm font-medium text-foreground group-hover:underline">
                               {project.name}
                             </span>
                             {project.unreadCount > 0 && (
@@ -391,9 +413,45 @@ export function DashboardView({
                             </span>
                           </div>
                         </div>
-                      </div>
+                      </Link>
 
-                      <div className="flex items-center gap-5">
+                      <div className="flex items-center gap-4">
+                        {/* Hover-revealed quick-jump tray */}
+                        <div className="flex items-center gap-0.5 rounded-lg border border-border/80 bg-background/95 p-0.5 shadow-xs transition-all duration-150 opacity-100 sm:pointer-events-none sm:translate-x-1 sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:translate-x-0 sm:group-hover:opacity-100 sm:group-focus-within:pointer-events-auto sm:group-focus-within:translate-x-0 sm:group-focus-within:opacity-100">
+                          <Link
+                            href={`/projects/${project.id}/messages`}
+                            title="Messages"
+                            aria-label={`Messages for ${project.name}`}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-surface hover:text-foreground"
+                          >
+                            <MessageSquare className="h-3 w-3" />
+                          </Link>
+                          <Link
+                            href={`/projects/${project.id}/tasks`}
+                            title="Tasks"
+                            aria-label={`Tasks for ${project.name}`}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-surface hover:text-foreground"
+                          >
+                            <CheckSquare className="h-3 w-3" />
+                          </Link>
+                          <Link
+                            href={`/projects/${project.id}/files`}
+                            title="Files"
+                            aria-label={`Files for ${project.name}`}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-surface hover:text-foreground"
+                          >
+                            <FolderLock className="h-3 w-3" />
+                          </Link>
+                          <Link
+                            href={`/projects/${project.id}`}
+                            title="Open workspace"
+                            aria-label={`Open ${project.name}`}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-surface hover:text-foreground"
+                          >
+                            <ArrowUpRight className="h-3 w-3" />
+                          </Link>
+                        </div>
+
                         {/* Task mini progress */}
                         <div className="hidden w-24 sm:block">
                           <div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground">
@@ -411,12 +469,10 @@ export function DashboardView({
                         </div>
 
                         <div className="w-16 text-right font-mono text-[11px] text-muted-foreground">
-                          {project.dueDate ? getDeadlineMeta(project.dueDate).label : "—"}
+                          {project.dueDate ? getDeadlineMeta(project.dueDate, todayIso).label : "—"}
                         </div>
-
-                        <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
                       </div>
-                    </Link>
+                    </div>
                   );
                 })}
               </div>
@@ -481,13 +537,20 @@ export function DashboardView({
                 {filteredTasks.slice(0, 8).map((task) => {
                   const isChecked = completedIds.has(task.id);
                   const deadline = task.dueDate
-                    ? getDeadlineMeta(task.dueDate)
+                    ? getDeadlineMeta(task.dueDate, todayIso)
                     : null;
                   return (
                     <div
                       key={task.id}
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-xs transition hover:bg-surface/60"
+                      className="group relative flex items-center justify-between gap-3 px-4 py-3 text-xs transition-colors hover:bg-surface/75"
                     >
+                      <span
+                        className={cn(
+                          "pointer-events-none absolute top-2 bottom-2 left-0 w-[2px] rounded-r-full opacity-0 transition-opacity duration-150 group-hover:opacity-100",
+                          palette.bg
+                        )}
+                      />
+
                       <div className="flex min-w-0 items-center gap-3">
                         <button
                           type="button"
@@ -499,7 +562,7 @@ export function DashboardView({
                               : `Mark ${task.title} done`
                           }
                           className={cn(
-                            "flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border transition cursor-pointer",
+                            "flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border transition-transform hover:scale-110 active:scale-95 cursor-pointer",
                             isChecked
                               ? cn("border-transparent", palette.bg)
                               : "border-border text-transparent hover:border-foreground/50"
@@ -513,7 +576,7 @@ export function DashboardView({
                         </button>
 
                         <Link
-                          href={`/projects/${task.projectId}`}
+                          href={`/projects/${task.projectId}/tasks`}
                           className={cn(
                             "truncate font-medium transition",
                             isChecked
@@ -584,7 +647,7 @@ export function DashboardView({
               ) : (
                 <ul className="divide-y divide-border/70">
                   {data.deadlines.map((item) => {
-                    const meta = getDeadlineMeta(item.dueDate);
+                    const meta = getDeadlineMeta(item.dueDate, todayIso);
                     return (
                       <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
                         <Link
@@ -664,6 +727,7 @@ export function DashboardView({
           </section>
         </div>
       </div>
+      <StudioToast toast={toast} accentColor={accentColor} />
     </div>
   );
 }

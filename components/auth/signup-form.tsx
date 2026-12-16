@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { signUpAction } from "@/features/auth/actions";
 import { signUpSchema } from "@/features/auth/schemas";
@@ -12,6 +12,9 @@ import { GoogleButton } from "./google-button";
 
 export function SignupForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next") ?? "/dashboard";
+  const prefillEmail = searchParams.get("email") ?? "";
   const [pending, setPending] = React.useState(false);
   const [shakeKey, setShakeKey] = React.useState(0);
   const [toast, setToast] = React.useState<AuthToastMessage | null>(null);
@@ -33,6 +36,7 @@ export function SignupForm() {
       fullName: formData.get("fullName"),
       email: formData.get("email"),
       password: formData.get("password"),
+      next: nextPath,
     });
 
     if (!parsed.success) {
@@ -72,6 +76,7 @@ export function SignupForm() {
         shakeKey={shakeKey}
       >
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <input type="hidden" name="next" value={nextPath} />
           <div className="space-y-1.5">
             <label
               htmlFor="fullName"
@@ -101,6 +106,7 @@ export function SignupForm() {
               name="email"
               type="email"
               autoComplete="email"
+              defaultValue={prefillEmail}
               placeholder="name@company.com"
               className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
@@ -137,12 +143,20 @@ export function SignupForm() {
           Or sign up with
         </div>
 
-        <GoogleButton label="Google" onError={triggerError} />
+        <GoogleButton
+          label="Google"
+          nextPath={nextPath}
+          onError={triggerError}
+        />
 
         <p className="mt-5 text-center text-xs text-zinc-500 dark:text-zinc-400">
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={
+              nextPath !== "/dashboard"
+                ? `/login?next=${encodeURIComponent(nextPath)}${prefillEmail ? `&email=${encodeURIComponent(prefillEmail)}` : ""}`
+                : "/login"
+            }
             className="font-medium text-blue-600 transition hover:text-blue-700 dark:text-blue-400"
           >
             Sign in

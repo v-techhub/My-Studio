@@ -14,6 +14,7 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") ?? "/dashboard";
+  const prefillEmail = searchParams.get("email") ?? "";
   const callbackError = searchParams.get("error");
 
   const [pending, setPending] = React.useState(false);
@@ -105,6 +106,7 @@ export function LoginForm() {
               name="email"
               type="email"
               autoComplete="email"
+              defaultValue={prefillEmail}
               placeholder="name@company.com"
               className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
@@ -154,7 +156,11 @@ export function LoginForm() {
         <p className="mt-5 text-center text-xs text-zinc-500 dark:text-zinc-400">
           Don&apos;t have an account?{" "}
           <Link
-            href="/signup"
+            href={
+              nextPath !== "/dashboard"
+                ? `/signup?next=${encodeURIComponent(nextPath)}${prefillEmail ? `&email=${encodeURIComponent(prefillEmail)}` : ""}`
+                : "/signup"
+            }
             className="font-medium text-blue-600 transition hover:text-blue-700 dark:text-blue-400"
           >
             Sign up

@@ -19,9 +19,11 @@ function resolveRouteTitle(pathname: string): string {
 export function AppHeader({
   studioName,
   accentColor,
+  isClientOnly = false,
 }: {
   studioName: string;
   accentColor?: string | null;
+  isClientOnly?: boolean;
 }) {
   const pathname = usePathname();
   const title = resolveRouteTitle(pathname);
@@ -46,26 +48,28 @@ export function AppHeader({
         </span>
       </div>
 
-      <div className="flex items-center gap-2">
-        <Link
-          href="/clients?new=1"
-          className="hidden h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-[11.5px] font-medium text-muted-foreground transition hover:bg-surface hover:text-foreground sm:inline-flex"
-        >
-          <UserPlus className="h-3 w-3" />
-          New Client
-        </Link>
-        <Link
-          href="/projects?new=1"
-          className={cn(
-            "inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-[11.5px] font-medium shadow-2xs transition",
-            palette.bg,
-            palette.bgHover
-          )}
-        >
-          <Plus className="h-3 w-3" />
-          New Project
-        </Link>
-      </div>
+      {!isClientOnly && (
+        <div className="flex items-center gap-2">
+          <Link
+            href="/clients?new=1"
+            className="hidden h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-[11.5px] font-medium text-muted-foreground transition hover:bg-surface hover:text-foreground sm:inline-flex"
+          >
+            <UserPlus className="h-3 w-3" />
+            New Client
+          </Link>
+          <Link
+            href="/projects?new=1"
+            className={cn(
+              "inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-[11.5px] font-medium shadow-2xs transition",
+              palette.bg,
+              palette.bgHover
+            )}
+          >
+            <Plus className="h-3 w-3" />
+            New Project
+          </Link>
+        </div>
+      )}
     </header>
   );
 }

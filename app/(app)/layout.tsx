@@ -16,9 +16,12 @@ async function AuthenticatedShell({
     getSidebarProjects(user.id),
   ]);
 
+  const isClientOnly = !workspace;
   const displayName = user.fullName || user.email.split("@")[0] || "My";
   const firstName = displayName.split(/\s+/)[0] || "My";
-  const studioName = workspace?.name ?? `${firstName}'s Studio`;
+  const studioName = isClientOnly
+    ? "MYStudio Portal"
+    : workspace?.name ?? `${firstName}'s Studio`;
   const initials = displayName
     .split(/\s+/)
     .map((part) => part[0]?.toUpperCase() ?? "")
@@ -36,11 +39,13 @@ async function AuthenticatedShell({
         userInitials={initials || "MS"}
         avatarUrl={user.avatarUrl}
         activeProjects={activeProjects}
+        isClientOnly={isClientOnly}
       />
       <SidebarInset>
         <AppHeader
           studioName={studioName}
           accentColor={user.profile?.accent_color}
+          isClientOnly={isClientOnly}
         />
         <div className="flex flex-1 flex-col">{children}</div>
       </SidebarInset>

@@ -64,10 +64,15 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (isAuthRoute && isAuthenticated) {
-    const dashboardUrl = request.nextUrl.clone();
-    dashboardUrl.pathname = "/dashboard";
-    dashboardUrl.search = "";
-    return NextResponse.redirect(dashboardUrl);
+    const rawNext = searchParams.get("next");
+    const safeNext =
+      rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+        ? rawNext
+        : "/dashboard";
+    const destUrl = request.nextUrl.clone();
+    destUrl.pathname = safeNext;
+    destUrl.search = "";
+    return NextResponse.redirect(destUrl);
   }
 
   return supabaseResponse;

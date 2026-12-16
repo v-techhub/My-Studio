@@ -54,6 +54,7 @@ export function AppSidebar({
   userInitials,
   avatarUrl,
   activeProjects = [],
+  isClientOnly = false,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   studioName: string;
@@ -64,10 +65,15 @@ export function AppSidebar({
   userInitials: string;
   avatarUrl?: string | null;
   activeProjects?: SidebarProjectLink[];
+  isClientOnly?: boolean;
 }) {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
   const palette = resolveAccent(accentColor);
+
+  const primaryNav = isClientOnly
+    ? workspaceNav.filter((item) => item.href === "/projects")
+    : workspaceNav;
 
   return (
     <Sidebar variant="inset" collapsible="icon" {...props}>
@@ -76,7 +82,7 @@ export function AppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip={studioName}>
-              <Link href="/dashboard">
+              <Link href={isClientOnly ? "/projects" : "/dashboard"}>
                 <div
                   className={cn(
                     "flex aspect-square size-8 items-center justify-center rounded-lg text-xs font-bold shadow-xs",
@@ -90,7 +96,9 @@ export function AppSidebar({
                     {studioName}
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    {discipline || "Freelancer Studio"}
+                    {isClientOnly
+                      ? "Client Workspace"
+                      : discipline || "Freelancer Studio"}
                   </span>
                 </div>
               </Link>
@@ -102,10 +110,12 @@ export function AppSidebar({
       {/* Main Navigation Groups */}
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarGroupLabel>
+            {isClientOnly ? "Portal" : "Workspace"}
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {workspaceNav.map((item) => {
+              {primaryNav.map((item) => {
                 const isActive =
                   pathname === item.href ||
                   pathname.startsWith(`${item.href}/`);
@@ -168,34 +178,36 @@ export function AppSidebar({
           </SidebarGroup>
         )}
 
-        <SidebarGroup>
-          <SidebarGroupLabel>Studio</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {studioNav.map((item) => {
-                const isActive =
-                  pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
-                return (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive}
-                      tooltip={item.label}
-                    >
-                      <Link href={item.href}>
-                        <item.icon
-                          className={cn(isActive ? palette.text : "")}
-                        />
-                        <span>{item.label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {!isClientOnly && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Studio</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {studioNav.map((item) => {
+                  const isActive =
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive}
+                        tooltip={item.label}
+                      >
+                        <Link href={item.href}>
+                          <item.icon
+                            className={cn(isActive ? palette.text : "")}
+                          />
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
       {/* Footer: Theme Toggle, User Avatar, Sign Out */}
@@ -219,7 +231,7 @@ export function AppSidebar({
 
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip={userEmail} asChild>
-              <Link href="/settings">
+              <Link href={isClientOnly ? "/projects" : "/settings"}>
                 <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background text-xs font-semibold">
                   {avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element

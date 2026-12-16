@@ -1,45 +1,46 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { Users, ArrowLeft } from "lucide-react";
+import { requireUser, getUserWorkspace } from "@/lib/dal/auth";
+import { getWorkspaceClients } from "@/lib/dal/clients";
+import { ClientsView } from "@/components/clients/clients-view";
 
 export const metadata: Metadata = {
   title: "Clients — MYStudio",
   description: "Create and manage your client profiles.",
 };
 
+async function ClientsContent() {
+  const user = await requireUser();
+  const workspace = await getUserWorkspace(user.id);
+
+  // Client-only accounts (no workspace) cannot access the freelancer's client directory
+  if (!workspace && user.profile) {
+    redirect("/projects");
+  }
+
+  const clients = await getWorkspaceClients();
+
+  return (
+    <ClientsView
+      clients={clients}
+      accentColor={user.profile?.accent_color}
+    />
+  );
+}
+
 export default function ClientsPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
-      <div className="flex items-center justify-between border-b border-border pb-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">
-            Clients
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-            Create and manage client profiles linked to your project workspaces.
-          </p>
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8">
+          <div className="h-8 w-40 animate-pulse rounded-md bg-muted" />
+          <div className="mt-6 h-10 w-64 animate-pulse rounded-lg bg-muted/70" />
+          <div className="mt-5 h-56 animate-pulse rounded-xl bg-muted/60" />
         </div>
-      </div>
-
-      <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface/40 px-6 py-16 text-center">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground">
-          <Users className="h-5 w-5" />
-        </span>
-        <h2 className="mt-4 text-sm font-semibold text-foreground">
-          Step 5 — Client Management
-        </h2>
-        <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-          Full client profile creation, editing, and project linking is queued
-          next in our development flow.
-        </p>
-        <Link
-          href="/dashboard"
-          className="mt-5 inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-medium text-foreground transition hover:bg-surface"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Dashboard
-        </Link>
-      </div>
-    </div>
+      }
+    >
+      <ClientsContent />
+    </Suspense>
   );
 }

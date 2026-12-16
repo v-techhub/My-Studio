@@ -48,6 +48,7 @@ async function DashboardContent() {
     "there";
 
   const studioName = workspace?.name ?? `${firstName}'s Studio`;
+  const todayIso = new Date().toISOString().slice(0, 10);
 
   return (
     <DashboardView
@@ -55,6 +56,7 @@ async function DashboardContent() {
       studioName={studioName}
       discipline={user.profile?.discipline}
       accentColor={user.profile?.accent_color}
+      todayIso={todayIso}
       data={data}
       needsProfileBackfill={!user.profile && getSupabaseEnv().isConfigured}
     />

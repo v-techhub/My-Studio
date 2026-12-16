@@ -110,7 +110,10 @@ create policy "profiles_update_own"
 create policy "workspaces_select_member"
   on public.workspaces for select
   to authenticated
-  using ((select private.is_workspace_member(id)));
+  using (
+    (select private.is_workspace_member(id))
+    or created_by = (select auth.uid())
+  );
 
 create policy "workspaces_insert_own"
   on public.workspaces for insert
@@ -155,7 +158,10 @@ create policy "clients_delete_workspace_member"
 create policy "projects_select_member"
   on public.projects for select
   to authenticated
-  using ((select private.is_project_member(id)));
+  using (
+    (select private.is_project_member(id))
+    or created_by = (select auth.uid())
+  );
 
 create policy "projects_insert_workspace_member"
   on public.projects for insert

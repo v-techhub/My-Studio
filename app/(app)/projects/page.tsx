@@ -1,46 +1,57 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { FolderKanban, ArrowLeft } from "lucide-react";
+import { requireUser, getUserWorkspace } from "@/lib/dal/auth";
+import {
+  getAccessibleProjects,
+  getActiveClientOptions,
+} from "@/lib/dal/projects";
+import { ProjectsView } from "@/components/projects/projects-view";
 
 export const metadata: Metadata = {
   title: "Projects — MYStudio",
-  description: "Manage your active client project workspaces.",
+  description: "Manage your dedicated client project workspaces.",
 };
+
+async function ProjectsContent() {
+  const user = await requireUser();
+  const [workspace, projects] = await Promise.all([
+    getUserWorkspace(user.id),
+    getAccessibleProjects(user.id),
+  ]);
+
+  // Client-only accounts with a single project land directly inside their workspace
+  if (!workspace && projects.length === 1) {
+    redirect(`/projects/${projects[0].id}`);
+  }
+
+  const clients = workspace ? await getActiveClientOptions() : [];
+
+  return (
+    <ProjectsView
+      projects={projects}
+      clients={clients}
+      canCreate={Boolean(workspace)}
+      accentColor={user.profile?.accent_color}
+    />
+  );
+}
 
 export default function ProjectsPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
-      <div className="flex items-center justify-between border-b border-border pb-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">
-            Projects
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-            Dedicated client workspaces with real-time messaging, tasks, and
-            private files.
-          </p>
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8">
+          <div className="h-8 w-44 animate-pulse rounded-md bg-muted" />
+          <div className="mt-6 h-10 w-72 animate-pulse rounded-lg bg-muted/70" />
+          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="h-36 animate-pulse rounded-xl bg-muted/60" />
+            <div className="h-36 animate-pulse rounded-xl bg-muted/60" />
+          </div>
         </div>
-      </div>
-
-      <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface/40 px-6 py-16 text-center">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground">
-          <FolderKanban className="h-5 w-5" />
-        </span>
-        <h2 className="mt-4 text-sm font-semibold text-foreground">
-          Step 6 — Project Workspaces
-        </h2>
-        <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-          Project creation, status management, and tabbed workspaces (Overview,
-          Messages, Tasks, Files) are queued right after Client Management.
-        </p>
-        <Link
-          href="/dashboard"
-          className="mt-5 inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-medium text-foreground transition hover:bg-surface"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Dashboard
-        </Link>
-      </div>
-    </div>
+      }
+    >
+      <ProjectsContent />
+    </Suspense>
   );
 }

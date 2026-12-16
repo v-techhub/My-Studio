@@ -17,6 +17,7 @@ export const signUpSchema = z.object({
     .string()
     .min(8, "Password must be at least 8 characters.")
     .max(128, "Password is too long."),
+  next: z.string().optional(),
 });
 
 export const forgotPasswordSchema = z.object({

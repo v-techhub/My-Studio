@@ -83,6 +83,7 @@ export async function signUpAction(formData: FormData): Promise<AuthActionResult
     fullName: formData.get("fullName"),
     email: formData.get("email"),
     password: formData.get("password"),
+    next: formData.get("next") || undefined,
   });
 
   if (!parsed.success) {
@@ -97,6 +98,7 @@ export async function signUpAction(formData: FormData): Promise<AuthActionResult
 
   const supabase = await createClient();
   const siteUrl = await resolveOrigin();
+  const safeNext = sanitizeNextPath(parsed.data.next);
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -105,7 +107,7 @@ export async function signUpAction(formData: FormData): Promise<AuthActionResult
       data: {
         full_name: parsed.data.fullName,
       },
-      emailRedirectTo: `${siteUrl}/auth/callback?next=/dashboard`,
+      emailRedirectTo: `${siteUrl}/auth/callback?next=${encodeURIComponent(safeNext)}`,
     },
   });
 
@@ -117,7 +119,7 @@ export async function signUpAction(formData: FormData): Promise<AuthActionResult
     return {
       ok: true,
       message: "Account Created! Redirecting...",
-      redirectTo: "/dashboard",
+      redirectTo: safeNext,
     };
   }
 
