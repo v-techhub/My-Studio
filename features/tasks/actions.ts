@@ -2,9 +2,14 @@
 
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import {
+  notifyTaskAssigned,
+  notifyTaskStatusChanged,
+} from "@/lib/email/notifications";
 import {
   TASK_PRIORITIES,
   TASK_STATUSES,
@@ -73,6 +78,21 @@ export async function createTaskAction(
   }
 
   revalidateProjectPaths(projectId);
+
+  if (parsed.data.assigneeId && parsed.data.assigneeId !== userId) {
+    const assigneeId = parsed.data.assigneeId;
+    after(async () => {
+      await notifyTaskAssigned({
+        projectId,
+        actorId: userId,
+        assigneeId,
+        taskTitle: parsed.data.title,
+        priority: parsed.data.priority,
+        dueDate: parsed.data.dueDate,
+      });
+    });
+  }
+
   return { ok: true, id: taskId };
 }
 
@@ -101,9 +121,17 @@ export async function updateTaskAction(
 
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
-  if (!claimsData?.claims?.sub) {
+  const userId = claimsData?.claims?.sub;
+  if (!userId) {
     return { error: "Unauthorized." };
   }
+
+  const { data: prevTask } = await supabase
+    .from("tasks")
+    .select("assignee_id, status")
+    .eq("id", taskId)
+    .eq("project_id", projectId)
+    .maybeSingle<{ assignee_id: string | null; status: TaskStatus }>();
 
   const { error } = await supabase
     .from("tasks")
@@ -125,6 +153,39 @@ export async function updateTaskAction(
   }
 
   revalidateProjectPaths(projectId);
+
+  if (
+    parsed.data.assigneeId &&
+    parsed.data.assigneeId !== prevTask?.assignee_id &&
+    parsed.data.assigneeId !== userId
+  ) {
+    const assigneeId = parsed.data.assigneeId;
+    after(async () => {
+      await notifyTaskAssigned({
+        projectId,
+        actorId: userId,
+        assigneeId,
+        taskTitle: parsed.data.title,
+        priority: parsed.data.priority,
+        dueDate: parsed.data.dueDate,
+      });
+    });
+  }
+
+  if (
+    parsed.data.status !== prevTask?.status &&
+    (parsed.data.status === "in_review" || parsed.data.status === "done")
+  ) {
+    after(async () => {
+      await notifyTaskStatusChanged({
+        projectId,
+        actorId: userId,
+        taskTitle: parsed.data.title,
+        status: parsed.data.status,
+      });
+    });
+  }
+
   return { ok: true, id: taskId };
 }
 
@@ -147,21 +208,37 @@ export async function updateTaskStatusAction(
 
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
-  if (!claimsData?.claims?.sub) {
+  const userId = claimsData?.claims?.sub;
+  if (!userId) {
     return { error: "Unauthorized." };
   }
 
-  const { error } = await supabase
+  const { data: updatedTask, error } = await supabase
     .from("tasks")
     .update({ status })
     .eq("id", taskId)
-    .eq("project_id", projectId);
+    .eq("project_id", projectId)
+    .select("title")
+    .maybeSingle<{ title: string }>();
 
   if (error) {
     return { error: error.message };
   }
 
   revalidateProjectPaths(projectId);
+
+  if ((status === "in_review" || status === "done") && updatedTask?.title) {
+    const taskTitle = updatedTask.title;
+    after(async () => {
+      await notifyTaskStatusChanged({
+        projectId,
+        actorId: userId,
+        taskTitle,
+        status,
+      });
+    });
+  }
+
   return { ok: true, id: taskId };
 }
 
@@ -221,21 +298,42 @@ export async function updateTaskAssigneeAction(
 
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
-  if (!claimsData?.claims?.sub) {
+  const userId = claimsData?.claims?.sub;
+  if (!userId) {
     return { error: "Unauthorized." };
   }
 
-  const { error } = await supabase
+  const { data: updatedTask, error } = await supabase
     .from("tasks")
     .update({ assignee_id: assigneeId })
     .eq("id", taskId)
-    .eq("project_id", projectId);
+    .eq("project_id", projectId)
+    .select("title, priority, due_date")
+    .maybeSingle<{
+      title: string;
+      priority: TaskPriority;
+      due_date: string | null;
+    }>();
 
   if (error) {
     return { error: error.message };
   }
 
   revalidateProjectPaths(projectId);
+
+  if (assigneeId && assigneeId !== userId && updatedTask) {
+    after(async () => {
+      await notifyTaskAssigned({
+        projectId,
+        actorId: userId,
+        assigneeId,
+        taskTitle: updatedTask.title,
+        priority: updatedTask.priority,
+        dueDate: updatedTask.due_date,
+      });
+    });
+  }
+
   return { ok: true, id: taskId };
 }
 

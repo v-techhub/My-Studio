@@ -61,6 +61,8 @@ import {
   type TaskGroupBy,
 } from "@/lib/tasks/grouping";
 import { resolveAccent } from "@/lib/accent";
+import { playTaskComplete, playUiTick } from "@/lib/audio/sound-cues";
+import type { ProjectFileItem } from "@/lib/dal/files";
 import type { ProjectMemberProfile } from "@/lib/dal/projects";
 import type { ProjectTaskItem } from "@/lib/dal/tasks";
 import type {
@@ -391,6 +393,7 @@ export function ProjectTasksView({
   currentUserId,
   tasks,
   members,
+  files = [],
   accentColor,
 }: {
   projectId: string;
@@ -398,6 +401,7 @@ export function ProjectTasksView({
   currentUserId: string;
   tasks: ProjectTaskItem[];
   members: ProjectMemberProfile[];
+  files?: ProjectFileItem[];
   accentColor?: string | null;
 }) {
   const router = useRouter();
@@ -613,6 +617,8 @@ export function ProjectTasksView({
 
   const handleStatusChange = React.useCallback(
     (task: ProjectTaskItem, nextStatus: TaskStatus) => {
+      if (nextStatus === "done") playTaskComplete();
+      else playUiTick();
       React.startTransition(async () => {
         applyOptimistic({
           type: "status",
@@ -910,7 +916,7 @@ export function ProjectTasksView({
     totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
+    <div className="min-w-0 w-full px-5 py-7 sm:px-8">
       {/* Top Header + Live Progress */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 flex-1">
@@ -944,57 +950,46 @@ export function ProjectTasksView({
         </div>
 
         <div className="flex items-center gap-2.5">
-          {/* Timeline / Board / List View Switcher */}
+          {/* Apple macOS Spring-Animated Timeline / Board / List Segmented Control */}
           <div
             role="tablist"
             aria-label="Task view mode"
-            className="inline-flex h-9 items-center gap-0.5 rounded-lg border border-border bg-surface/60 p-1"
+            className="inline-flex h-9 items-center gap-0.5 rounded-[11px] bg-muted/70 p-[3px] dark:bg-white/[0.06]"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === "timeline"}
-              onClick={() => setViewMode("timeline")}
-              className={cn(
-                "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition cursor-pointer",
-                viewMode === "timeline"
-                  ? "bg-background text-foreground shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <GanttChart className="h-3.5 w-3.5" />
-              <span>Timeline</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === "board"}
-              onClick={() => setViewMode("board")}
-              className={cn(
-                "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition cursor-pointer",
-                viewMode === "board"
-                  ? "bg-background text-foreground shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Columns3 className="h-3.5 w-3.5" />
-              <span>Board</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === "list"}
-              onClick={() => setViewMode("list")}
-              className={cn(
-                "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition cursor-pointer",
-                viewMode === "list"
-                  ? "bg-background text-foreground shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <List className="h-3.5 w-3.5" />
-              <span>List</span>
-            </button>
+            {(
+              [
+                { id: "timeline", label: "Timeline", icon: GanttChart },
+                { id: "board", label: "Board", icon: Columns3 },
+                { id: "list", label: "List", icon: List },
+              ] as const
+            ).map((tab) => {
+              const active = viewMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setViewMode(tab.id)}
+                  className={cn(
+                    "relative inline-flex h-[30px] items-center gap-1.5 rounded-[8px] px-2.5 text-xs font-medium transition-colors active:scale-[0.97] cursor-pointer",
+                    active
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="tasksViewPill"
+                      transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+                      className="absolute inset-0 rounded-[8px] bg-background shadow-xs"
+                    />
+                  )}
+                  <tab.icon className="relative z-10 h-3.5 w-3.5" />
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {isOwner && (
@@ -1552,6 +1547,7 @@ export function ProjectTasksView({
           projectId={projectId}
           task={editingTask}
           members={members}
+          files={files}
           phaseOptions={phaseOptions}
           accentColor={accentColor}
         />

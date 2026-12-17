@@ -273,7 +273,7 @@ export function OnboardingFlow({
       return;
     }
 
-    router.push("/dashboard");
+    router.push("/dashboard?welcome=1");
     router.refresh();
   };
 
@@ -313,14 +313,14 @@ export function OnboardingFlow({
               <div className="flex items-center gap-2">
                 <BrandLogo showWordmark={false} />
                 <span className="text-base font-bold tracking-tight text-foreground">
-                  MY
+                  Ship
                   <LineShadowText
                     shadowColor={
                       resolvedTheme === "light" ? "#2563eb" : "#60a5fa"
                     }
                     className="italic"
                   >
-                    Studio
+                    Desk
                   </LineShadowText>
                 </span>
               </div>

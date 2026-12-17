@@ -33,11 +33,18 @@ import {
 import { LoadingState } from "@/components/ui/thinking-orb";
 import { UserAvatar, UserAvatarGroup } from "@/components/ui/user-avatar";
 import {
+  detectReferenceTrigger,
+  ReferenceAutocompletePopover,
+  type ReferenceTrigger,
+} from "@/components/ui/reference-popover";
+import { RichReferenceText } from "@/components/ui/rich-reference-text";
+import {
   createTaskAction,
   deleteTaskAction,
   updateTaskAction,
 } from "@/features/tasks/actions";
 import { DEFAULT_TASK_PHASES } from "@/features/tasks/schemas";
+import type { ProjectFileItem } from "@/lib/dal/files";
 import type { ProjectMemberProfile } from "@/lib/dal/projects";
 import type { ProjectTaskItem } from "@/lib/dal/tasks";
 import type { TaskPriority, TaskStatus } from "@/types/database";
@@ -98,74 +105,85 @@ function PropertyRow({
 
 function MentionTextarea({
   id,
+  projectId,
   value,
   onChange,
   members,
+  files = [],
   disabled,
   placeholder,
   rows = 3,
 }: {
   id?: string;
+  projectId: string;
   value: string;
   onChange: (next: string) => void;
   members: ProjectMemberProfile[];
+  files?: ProjectFileItem[];
   disabled?: boolean;
   placeholder?: string;
   rows?: number;
 }) {
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
-  const [mentionQuery, setMentionQuery] = React.useState<string | null>(null);
-  const [mentionStart, setMentionStart] = React.useState<number>(-1);
+  const [trigger, setTrigger] = React.useState<ReferenceTrigger>(null);
   const [activeIndex, setActiveIndex] = React.useState(0);
 
   const matches = React.useMemo(() => {
-    if (mentionQuery === null) return [];
-    const q = mentionQuery.toLowerCase();
-    return members.filter(
-      (m) =>
-        m.fullName.toLowerCase().includes(q) ||
-        m.email.toLowerCase().includes(q)
+    if (!trigger) return [];
+    const q = trigger.query.toLowerCase();
+    if (trigger.kind === "mention") {
+      return members.filter(
+        (m) =>
+          m.fullName.toLowerCase().includes(q) ||
+          m.email.toLowerCase().includes(q)
+      );
+    }
+    return files.filter(
+      (f) =>
+        f.name.toLowerCase().includes(q) ||
+        f.uploaderName.toLowerCase().includes(q)
     );
-  }, [mentionQuery, members]);
+  }, [trigger, members, files]);
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const next = e.target.value;
     const caret = e.target.selectionStart ?? next.length;
     onChange(next);
 
-    const beforeCaret = next.slice(0, caret);
-    const match = beforeCaret.match(/(?:^|\s)@([^\s@]*)$/);
-    if (match && members.length > 0) {
-      setMentionQuery(match[1]);
-      setMentionStart(caret - match[1].length - 1);
-      setActiveIndex(0);
-    } else {
-      setMentionQuery(null);
-      setMentionStart(-1);
-    }
+    const detected = detectReferenceTrigger(next, caret);
+    setTrigger(detected);
+    setActiveIndex(0);
   };
 
-  const insertMention = (member: ProjectMemberProfile) => {
+  const insertToken = (token: string) => {
     const el = textareaRef.current;
     const caret = el?.selectionStart ?? value.length;
-    if (mentionStart < 0) return;
+    if (!trigger) return;
 
-    const handle = member.fullName.trim() || member.email.split("@")[0];
-    const next = `${value.slice(0, mentionStart)}@${handle} ${value.slice(caret)}`;
+    const next = `${value.slice(0, trigger.start)}${token} ${value.slice(caret)}`;
     onChange(next);
-    setMentionQuery(null);
-    setMentionStart(-1);
+    setTrigger(null);
+    setActiveIndex(0);
 
     requestAnimationFrame(() => {
       if (!el) return;
-      const pos = mentionStart + handle.length + 2;
+      const pos = trigger.start + token.length + 1;
       el.focus();
       el.setSelectionRange(pos, pos);
     });
   };
 
+  const handleSelectMember = (member: ProjectMemberProfile) => {
+    const handle = member.fullName.trim() || member.email.split("@")[0];
+    insertToken(`@${handle}`);
+  };
+
+  const handleSelectFile = (file: ProjectFileItem) => {
+    insertToken(`#${file.name}`);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (mentionQuery === null || matches.length === 0) return;
+    if (!trigger || matches.length === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiveIndex((prev) => (prev + 1) % matches.length);
@@ -174,12 +192,19 @@ function MentionTextarea({
       setActiveIndex((prev) => (prev - 1 + matches.length) % matches.length);
     } else if (e.key === "Enter" || e.key === "Tab") {
       e.preventDefault();
-      insertMention(matches[activeIndex] ?? matches[0]);
+      const item = matches[activeIndex] ?? matches[0];
+      if (trigger.kind === "mention") {
+        handleSelectMember(item as ProjectMemberProfile);
+      } else {
+        handleSelectFile(item as ProjectFileItem);
+      }
     } else if (e.key === "Escape") {
       e.preventDefault();
-      setMentionQuery(null);
+      setTrigger(null);
     }
   };
+
+  const hasReferences = /[@#]\S/.test(value);
 
   return (
     <div className="relative">
@@ -192,43 +217,28 @@ function MentionTextarea({
         onChange={handleTextChange}
         onKeyDown={handleKeyDown}
         onBlur={() => {
-          setTimeout(() => setMentionQuery(null), 120);
+          setTimeout(() => setTrigger(null), 130);
         }}
         placeholder={placeholder}
         className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground transition focus:border-foreground/40 focus:ring-2 focus:ring-foreground/8 focus:outline-none disabled:opacity-50"
       />
-      {mentionQuery !== null && matches.length > 0 && (
-        <div
-          role="listbox"
-          className="absolute right-0 left-0 z-50 mt-1 max-h-40 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg"
-        >
-          {matches.map((member, idx) => (
-            <button
-              key={member.userId}
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                insertMention(member);
-              }}
-              className={cn(
-                "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition cursor-pointer",
-                idx === activeIndex
-                  ? "bg-accent text-accent-foreground"
-                  : "text-popover-foreground hover:bg-accent/60"
-              )}
-            >
-              <UserAvatar
-                name={member.fullName}
-                seed={member.userId}
-                avatarUrl={member.avatarUrl}
-                size="xs"
-              />
-              <span className="truncate font-medium">{member.fullName}</span>
-              <span className="ml-auto text-[10px] text-muted-foreground capitalize">
-                {member.role}
-              </span>
-            </button>
-          ))}
+      <ReferenceAutocompletePopover
+        trigger={trigger}
+        members={members}
+        files={files}
+        activeIndex={activeIndex}
+        onSelectMember={handleSelectMember}
+        onSelectFile={handleSelectFile}
+        placement="bottom"
+      />
+      {hasReferences && (
+        <div className="mt-1.5 rounded-lg border border-border/60 bg-surface/50 px-2.5 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          <RichReferenceText
+            text={value}
+            projectId={projectId}
+            members={members}
+            files={files}
+          />
         </div>
       )}
     </div>
@@ -261,12 +271,14 @@ function TaskModalForm({
   projectId,
   task,
   members,
+  files = [],
   phaseOptions,
   onClose,
 }: {
   projectId: string;
   task: ProjectTaskItem | null;
   members: ProjectMemberProfile[];
+  files?: ProjectFileItem[];
   phaseOptions: string[];
   onClose: () => void;
 }) {
@@ -642,19 +654,21 @@ function TaskModalForm({
             </Select>
           </PropertyRow>
 
-          {/* Description with @mention support */}
+          {/* Description with @mention and #file reference support */}
           <PropertyRow
             label="Description"
             icon={<AlignLeft className="h-3.5 w-3.5" />}
           >
             <MentionTextarea
               id="task-modal-description"
+              projectId={projectId}
               rows={3}
               value={description}
               disabled={saving || deleting}
               members={members}
+              files={files}
               onChange={setDescription}
-              placeholder="Add context or type @ to tag a member."
+              placeholder="Add context, type @ to mention someone, or # to reference a file."
             />
           </PropertyRow>
         </div>
@@ -805,6 +819,7 @@ export function TaskModal({
   projectId,
   task,
   members,
+  files = [],
   phaseOptions,
 }: {
   open: boolean;
@@ -812,6 +827,7 @@ export function TaskModal({
   projectId: string;
   task: ProjectTaskItem | null;
   members: ProjectMemberProfile[];
+  files?: ProjectFileItem[];
   phaseOptions?: string[];
   accentColor?: string | null;
 }) {
@@ -839,6 +855,7 @@ export function TaskModal({
           projectId={projectId}
           task={task}
           members={members}
+          files={files}
           phaseOptions={mergedPhases}
           onClose={() => onOpenChange(false)}
         />

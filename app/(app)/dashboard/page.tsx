@@ -67,7 +67,7 @@ export default function DashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8">
+        <div className="w-full px-5 py-10 sm:px-8">
           <div className="h-8 w-56 animate-pulse rounded-md bg-muted" />
           <div className="mt-6 h-28 animate-pulse rounded-xl bg-muted/70" />
           <div className="mt-8 grid gap-8 lg:grid-cols-12">

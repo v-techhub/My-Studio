@@ -20,9 +20,9 @@ const footerLinks = {
   ],
   Resources: [
     { label: "Log in", href: "/login" },
-    { label: "Get Started", href: "/login" },
     { label: "FAQ", href: "#faq" },
-    { label: "Security", href: "#features" },
+    { label: "Privacy Policy", href: "/privacy" },
+    { label: "Terms of Service", href: "/terms" },
   ],
 };
 

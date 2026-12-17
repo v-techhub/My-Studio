@@ -43,7 +43,7 @@ export default function ClientDetailPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8">
+        <div className="w-full px-5 py-10 sm:px-8">
           <div className="h-5 w-24 animate-pulse rounded bg-muted" />
           <div className="mt-5 h-14 w-72 animate-pulse rounded-xl bg-muted/70" />
           <div className="mt-8 grid gap-8 lg:grid-cols-12">

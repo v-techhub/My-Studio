@@ -26,6 +26,7 @@ export interface UserPreferences {
   weekStartsOn: 0 | 1;
   compactMode: boolean;
   notifications: UserNotificationPreferences;
+  tourCompletedAt?: string | null;
 }
 
 export interface WorkspaceConnectorEntry {

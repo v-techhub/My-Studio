@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteUrl, getSupabaseEnv } from "@/lib/supabase/env";
 import { requireUser } from "@/lib/dal/auth";
+import { notifyClientInvitation } from "@/lib/email/notifications";
 import { createInvitationSchema } from "./schemas";
 import type { ProjectInvitationItem } from "@/lib/dal/invitations";
 
@@ -35,6 +36,7 @@ export async function createInvitationAction(input: {
   ok?: boolean;
   error?: string;
   inviteUrl?: string;
+  emailSent?: boolean;
   invitation?: ProjectInvitationItem;
 }> {
   if (!getSupabaseEnv().isConfigured) {
@@ -92,11 +94,19 @@ export async function createInvitationAction(input: {
   const origin = await resolveOrigin();
   const inviteUrl = `${origin}/invite/${rawToken}`;
 
+  const emailRes = await notifyClientInvitation({
+    email: parsed.data.email,
+    inviterName: user.fullName,
+    projectId: parsed.data.projectId,
+    inviteUrl,
+  });
+
   revalidatePath(`/projects/${parsed.data.projectId}`);
 
   return {
     ok: true,
     inviteUrl,
+    emailSent: emailRes.ok,
     invitation: {
       ...data,
       isExpired: false,

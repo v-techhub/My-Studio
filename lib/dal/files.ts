@@ -10,6 +10,7 @@ export interface ProjectFileItem {
   size_bytes: number;
   uploaded_by: string;
   uploaderName: string;
+  uploaderAvatarUrl: string | null;
   created_at: string;
 }
 
@@ -22,7 +23,7 @@ export async function getProjectFiles(
   const { data } = await supabase
     .from("files")
     .select(
-      "id, project_id, storage_path, name, mime_type, size_bytes, uploaded_by, created_at, uploader:profiles!files_uploaded_by_fkey(full_name, email)"
+      "id, project_id, storage_path, name, mime_type, size_bytes, uploaded_by, created_at, uploader:profiles!files_uploaded_by_fkey(full_name, email, avatar_path)"
     )
     .eq("project_id", projectId)
     .order("created_at", { ascending: false })
@@ -36,7 +37,11 @@ export async function getProjectFiles(
         size_bytes: number;
         uploaded_by: string;
         created_at: string;
-        uploader: { full_name: string | null; email: string } | null;
+        uploader: {
+          full_name: string | null;
+          email: string;
+          avatar_path: string | null;
+        } | null;
       }[]
     >();
 
@@ -50,6 +55,7 @@ export async function getProjectFiles(
     uploaded_by: row.uploaded_by,
     uploaderName:
       row.uploader?.full_name?.trim() || row.uploader?.email || "Studio Member",
+    uploaderAvatarUrl: row.uploader?.avatar_path ?? null,
     created_at: row.created_at,
   }));
 }

@@ -41,7 +41,7 @@ export default function ProjectsPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8">
+        <div className="w-full px-5 py-10 sm:px-8">
           <div className="h-8 w-44 animate-pulse rounded-md bg-muted" />
           <div className="mt-6 h-10 w-72 animate-pulse rounded-lg bg-muted/70" />
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">

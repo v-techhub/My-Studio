@@ -15,6 +15,7 @@ import {
   Moon,
   Palette,
   Plug2,
+  Send,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -35,11 +36,13 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 import { ConnectorsPanel } from "./connectors-panel";
 import {
   removeProfileAvatarAction,
+  sendTestNotificationEmailAction,
   updateGeneralSettingsAction,
   updatePreferencesAction,
   uploadProfileAvatarAction,
 } from "@/features/settings/actions";
 import { ACCENT_MAP, resolveAccent, type AccentColor } from "@/lib/accent";
+import { playUiTick, setSoundCuesEnabled } from "@/lib/audio/sound-cues";
 import type { SettingsPageData } from "@/lib/dal/settings";
 import { TASK_GROUP_BY_OPTIONS } from "@/lib/tasks/grouping";
 import type {
@@ -410,6 +413,7 @@ export function SettingsView({
   const [connectors, setConnectors] = React.useState<WorkspaceConnectorsMap>(
     initialData.connectors
   );
+  const [sendingTestEmail, setSendingTestEmail] = React.useState(false);
 
   const isGeneralDirty =
     fullName !== savedGeneral.fullName ||
@@ -547,6 +551,19 @@ export function SettingsView({
     });
   };
 
+  const handleSendTestEmail = async () => {
+    setSendingTestEmail(true);
+    const res = await sendTestNotificationEmailAction();
+    setSendingTestEmail(false);
+
+    if (res.error) {
+      showToast(res.error, "error");
+      return;
+    }
+
+    showToast(`Test email sent to ${initialData.email}`);
+  };
+
   const handleExportSnapshot = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
@@ -581,7 +598,7 @@ export function SettingsView({
   ).length;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-8 pb-24 sm:px-8 sm:py-10">
+    <div className="w-full px-5 py-7 pb-24 sm:px-8 sm:py-9">
       {/* Page Header */}
       <div className="border-b border-border pb-6">
         <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">
@@ -1248,10 +1265,33 @@ export function SettingsView({
                   control={
                     <Switch
                       checked={preferences.notifications.soundCues}
-                      onCheckedChange={(v) =>
-                        handleNotificationToggle("soundCues", v)
-                      }
+                      onCheckedChange={(v) => {
+                        setSoundCuesEnabled(v);
+                        if (v) playUiTick(true);
+                        handleNotificationToggle("soundCues", v);
+                      }}
                     />
+                  }
+                />
+                <GroupedSettingRow
+                  title="Email delivery test"
+                  description={`Send a branded test notification to ${initialData.email} via Resend.`}
+                  control={
+                    <button
+                      type="button"
+                      disabled={sendingTestEmail}
+                      onClick={handleSendTestEmail}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition hover:bg-surface disabled:opacity-50 cursor-pointer"
+                    >
+                      {sendingTestEmail ? (
+                        <LoadingState>Sending…</LoadingState>
+                      ) : (
+                        <>
+                          <Send className="h-3.5 w-3.5 text-muted-foreground" />
+                          <span>Send test email</span>
+                        </>
+                      )}
+                    </button>
                   }
                 />
               </section>

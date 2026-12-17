@@ -2,9 +2,11 @@
 
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import { notifyNewProjectMessage } from "@/lib/email/notifications";
 
 const sendMessageSchema = z.object({
   projectId: z.string().uuid("Invalid project ID."),
@@ -68,6 +70,14 @@ export async function sendMessageAction(
   revalidatePath(`/projects/${parsed.data.projectId}`);
   revalidatePath("/projects");
   revalidatePath("/dashboard");
+
+  after(async () => {
+    await notifyNewProjectMessage({
+      projectId: parsed.data.projectId,
+      senderId: userId,
+      body: parsed.data.body,
+    });
+  });
 
   return { ok: true, id: messageId, created_at: nowIso };
 }

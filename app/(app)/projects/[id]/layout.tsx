@@ -48,7 +48,7 @@ export default function ProjectWorkspaceLayout({
     <Suspense
       fallback={
         <div className="border-b border-border bg-surface/40 px-5 py-6 sm:px-8">
-          <div className="mx-auto max-w-6xl">
+          <div className="w-full">
             <div className="h-4 w-24 animate-pulse rounded bg-muted" />
             <div className="mt-3 h-7 w-64 animate-pulse rounded-md bg-muted" />
             <div className="mt-5 flex gap-4">

@@ -768,9 +768,9 @@ export function ProjectTasksTimeline({
   );
 
   return (
-    <div className="mt-5 w-full" dir={activeLocale.dir}>
-      <Card className="w-full overflow-hidden py-0">
-        <CardContent className="p-0">
+    <div className="mt-5 min-w-0 w-full" dir={activeLocale.dir}>
+      <Card className="min-w-0 w-full overflow-hidden py-0">
+        <CardContent className="min-w-0 p-0">
           <Gantt<ProjectTaskItem>
             events={events}
             resources={resources}

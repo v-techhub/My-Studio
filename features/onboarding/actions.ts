@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import { notifyWelcomeUser } from "@/lib/email/notifications";
 import { onboardingSchema, type OnboardingInput } from "./schemas";
 
 export type OnboardingActionResult = {
@@ -35,6 +37,10 @@ export async function completeOnboardingAction(
   }
 
   const userId = claimsData.claims.sub;
+  const userEmail =
+    typeof claimsData.claims.email === "string"
+      ? claimsData.claims.email
+      : "";
   const {
     fullName,
     studioName,
@@ -45,6 +51,18 @@ export async function completeOnboardingAction(
     clientName,
     projectName,
   } = parsed.data;
+
+  // Check if this is the user's very first onboarding completion (send welcome email once)
+  const { data: existingProfile } = await supabase
+    .from("profiles")
+    .select("email, onboarding_completed_at")
+    .eq("id", userId)
+    .maybeSingle<{
+      email: string | null;
+      onboarding_completed_at: string | null;
+    }>();
+  const isFirstCompletion = !existingProfile?.onboarding_completed_at;
+  const welcomeEmail = existingProfile?.email || userEmail;
 
   // 1. Update profile onboarding state, craft, volume, replaced tools & accent
   const { error: profileError } = await supabase
@@ -115,6 +133,16 @@ export async function completeOnboardingAction(
   revalidatePath("/dashboard");
   revalidatePath("/projects");
   revalidatePath("/clients");
+
+  if (isFirstCompletion && welcomeEmail) {
+    after(async () => {
+      await notifyWelcomeUser({
+        email: welcomeEmail,
+        fullName,
+        studioName,
+      });
+    });
+  }
 
   return { ok: true };
 }

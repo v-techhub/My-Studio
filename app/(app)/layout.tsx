@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { requireUser, getUserWorkspace } from "@/lib/dal/auth";
 import { getSidebarProjects } from "@/lib/dal/dashboard";
+import { mergeUserPreferences } from "@/features/settings/schemas";
 import { AppSidebar } from "@/components/app/sidebar";
 import { AppHeader } from "@/components/app/app-header";
+import { WorkspaceTourProvider } from "@/components/tour/workspace-tour";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 
 async function AuthenticatedShell({
@@ -28,8 +30,18 @@ async function AuthenticatedShell({
     .join("")
     .slice(0, 2);
 
+  const userPrefs = mergeUserPreferences(user.profile?.preferences);
+  const tourCompleted = Boolean(user.profile?.preferences?.tourCompletedAt);
+
   return (
-    <SidebarProvider>
+    <WorkspaceTourProvider
+      studioName={studioName}
+      firstName={firstName}
+      userId={user.id}
+      initialTourCompleted={tourCompleted}
+      isClientOnly={isClientOnly}
+    >
+      <SidebarProvider>
       <AppSidebar
         studioName={studioName}
         discipline={user.profile?.discipline}
@@ -46,10 +58,16 @@ async function AuthenticatedShell({
           studioName={studioName}
           accentColor={user.profile?.accent_color}
           isClientOnly={isClientOnly}
+          activeProjects={activeProjects}
+          userId={user.id}
+          userName={displayName}
+          userAvatarUrl={user.avatarUrl}
+          soundCuesEnabled={userPrefs.notifications.soundCues}
         />
-        <div className="flex flex-1 flex-col">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
       </SidebarInset>
     </SidebarProvider>
+    </WorkspaceTourProvider>
   );
 }
 

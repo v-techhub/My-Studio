@@ -49,7 +49,7 @@ export function ProjectOverview({
   const baseHref = `/projects/${project.id}`;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
+    <div className="w-full px-5 py-7 sm:px-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Left (8 cols): Project Brief + Workspace Shortcuts + Activity */}
         <div className="space-y-8 lg:col-span-8">

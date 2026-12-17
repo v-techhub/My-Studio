@@ -66,7 +66,7 @@ export function ClientDetailView({
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
+    <div className="w-full px-5 py-7 sm:px-8 sm:py-9">
       {/* Back Breadcrumb */}
       <Link
         href="/clients"

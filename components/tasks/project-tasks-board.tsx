@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import {
-  Calendar,
   CheckCircle2,
   Clock,
-  GripVertical,
+  Flag,
+  MessageSquare,
+  MoreHorizontal,
+  Paperclip,
   Plus,
   X,
 } from "lucide-react";
@@ -86,6 +88,29 @@ function bucketsToColumnMap(
   return map;
 }
 
+const STATUS_PROGRESS: Record<TaskStatus, number> = {
+  todo: 0,
+  in_progress: 35,
+  in_review: 80,
+  done: 100,
+};
+
+function formatDueDateShort(iso: string): string {
+  const dt = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(dt.getTime())) return iso;
+  return dt.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function countFileRefs(text: string | null | undefined): number {
+  if (!text) return 0;
+  const matches = text.match(/(?:^|\s)#[^\s@#]+/g);
+  return matches ? matches.length : 0;
+}
+
 const KanbanTaskCard = React.memo(function KanbanTaskCard({
   task,
   canDrag,
@@ -100,8 +125,11 @@ const KanbanTaskCard = React.memo(function KanbanTaskCard({
   onOpen?: (task: ProjectTaskItem) => void;
 }) {
   const isDone = task.status === "done";
-  const pMeta = PRIORITY_STYLE[task.priority];
-  const hasFooter = Boolean(task.assigneeName || task.due_date);
+  const progress = STATUS_PROGRESS[task.status] ?? 0;
+  const showProgress = progress > 0;
+  const fileRefCount = countFileRefs(task.description);
+  const hasNotes = Boolean(task.description?.trim());
+  const isHighPriority = task.priority === "urgent" || task.priority === "high";
 
   const cardBody = (
     <div
@@ -122,55 +150,67 @@ const KanbanTaskCard = React.memo(function KanbanTaskCard({
         }
       }}
       className={cn(
-        "group/card relative rounded-xl border border-border bg-card p-3 text-left transition-[border-color,box-shadow,background-color] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group/card relative rounded-xl border border-border/75 bg-card p-3.5 text-left transition-[border-color,box-shadow,background-color] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
         isOverlay
           ? "rotate-[1.25deg] scale-[1.02] border-foreground/25 shadow-xl ring-1 ring-border/80"
-          : "shadow-2xs hover:border-foreground/25",
+          : "shadow-2xs hover:border-foreground/20 hover:shadow-sm",
         canOpen && !isOverlay && "cursor-pointer"
       )}
     >
-      {/* Top row: phase + priority + subtle drag grip */}
+      {/* Top Row: Due Date Pill + Subtle Menu Icon */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {task.phase && (
-            <span className="max-w-[120px] truncate rounded-md border border-border/70 bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-              {task.phase}
-            </span>
-          )}
+        {task.due_date ? (
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium",
-              pMeta.pill
+              "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-medium",
+              task.isOverdue
+                ? "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400"
+                : "border-border/70 bg-surface/70 text-muted-foreground"
             )}
           >
-            <span className={cn("h-1.5 w-1.5 rounded-full", pMeta.dot)} />
-            {pMeta.label}
+            <Clock className="h-2.5 w-2.5 shrink-0" />
+            <span>Due: {formatDueDateShort(task.due_date)}</span>
           </span>
-        </div>
-
-        {canDrag && (
-          <span
-            aria-hidden="true"
-            className={cn(
-              "shrink-0 text-muted-foreground/60 transition-opacity",
-              isOverlay
-                ? "opacity-100"
-                : "opacity-0 group-hover/card:opacity-100"
-            )}
-          >
-            <GripVertical className="h-3.5 w-3.5" />
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-surface/50 px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+            <span
+              className={cn(
+                "h-1.5 w-1.5 rounded-full",
+                PRIORITY_STYLE[task.priority].dot
+              )}
+            />
+            <span>{PRIORITY_STYLE[task.priority].label}</span>
           </span>
         )}
+
+        <span
+          aria-hidden="true"
+          className={cn(
+            "shrink-0 text-muted-foreground/60 transition-opacity",
+            isOverlay
+              ? "opacity-100"
+              : "opacity-60 group-hover/card:opacity-100"
+          )}
+        >
+          <MoreHorizontal className="h-3.5 w-3.5" />
+        </span>
       </div>
 
-      {/* Title & Description */}
-      <div className="mt-2 flex items-start gap-1.5">
-        {isDone && (
+      {/* Title Row with inline Priority Flag */}
+      <div className="mt-2.5 flex items-start gap-1.5">
+        {isDone ? (
           <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-        )}
+        ) : isHighPriority ? (
+          <Flag
+            className={cn(
+              "mt-0.5 h-3.5 w-3.5 shrink-0 fill-current",
+              task.priority === "urgent" ? "text-red-500" : "text-orange-500"
+            )}
+          />
+        ) : null}
         <p
           className={cn(
-            "text-[13px] font-medium leading-snug break-words",
+            "text-[13.5px] font-semibold leading-snug tracking-[-0.015em] break-words",
             isDone ? "text-muted-foreground line-through" : "text-foreground"
           )}
         >
@@ -178,53 +218,78 @@ const KanbanTaskCard = React.memo(function KanbanTaskCard({
         </p>
       </div>
 
-      {task.description && (
-        <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground">
-          {task.description}
+      {/* Subtle Work Group / Phase Subtitle */}
+      {task.phase && (
+        <p className="mt-1 truncate text-[11.5px] text-muted-foreground">
+          {task.phase}
         </p>
       )}
 
-      {/* Footer: Assignee & Due date */}
-      {hasFooter && (
-        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border/60 pt-2">
-          {task.assigneeName ? (
-            <span
-              title={task.assigneeName}
-              className="inline-flex min-w-0 items-center gap-1.5"
-            >
-              <UserAvatar
-                name={task.assigneeName}
-                seed={task.assignee_id ?? task.assigneeName}
-                avatarUrl={task.assigneeAvatarUrl}
-                size="xs"
-              />
-              <span className="truncate text-[11px] text-muted-foreground">
-                {task.assigneeName.split(" ")[0]}
-              </span>
+      {/* Relatio Horizontal Progress Bar (Active / Review / Completed) */}
+      {showProgress && (
+        <div className="mt-3">
+          <div className="mb-1 flex items-center justify-between text-[10.5px]">
+            <span className="text-muted-foreground">Progress</span>
+            <span className="font-mono font-medium text-foreground">
+              {progress}%
             </span>
-          ) : (
-            <span />
-          )}
-
-          {task.due_date && (
-            <span
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/80">
+            <div
               className={cn(
-                "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[10px]",
-                task.isOverdue
-                  ? "bg-red-500/12 font-medium text-red-500 dark:text-red-400"
-                  : "bg-surface text-muted-foreground"
+                "h-full rounded-full transition-all duration-300",
+                isDone ? "bg-emerald-500" : "bg-foreground"
               )}
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Footer: Assignee Profile Picture + Attachment/Notes Indicators */}
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/50 pt-2.5">
+        {task.assigneeName ? (
+          <span
+            title={task.assigneeName}
+            className="inline-flex min-w-0 items-center gap-1.5"
+          >
+            <UserAvatar
+              name={task.assigneeName}
+              seed={task.assignee_id ?? task.assigneeName}
+              avatarUrl={task.assigneeAvatarUrl}
+              size="sm"
+              className="h-6 w-6"
+            />
+            <span className="truncate text-[11px] font-medium text-muted-foreground">
+              {task.assigneeName.split(" ")[0]}
+            </span>
+          </span>
+        ) : (
+          <span className="text-[10.5px] text-muted-foreground/65">
+            Unassigned
+          </span>
+        )}
+
+        <div className="flex shrink-0 items-center gap-2.5 text-[11px] text-muted-foreground">
+          {fileRefCount > 0 && (
+            <span
+              title={`${fileRefCount} linked file${fileRefCount === 1 ? "" : "s"}`}
+              className="inline-flex items-center gap-1 font-mono text-[10.5px]"
             >
-              {task.isOverdue ? (
-                <Clock className="h-2.5 w-2.5" />
-              ) : (
-                <Calendar className="h-2.5 w-2.5" />
-              )}
-              {task.due_date}
+              <Paperclip className="h-3 w-3" />
+              {fileRefCount}
+            </span>
+          )}
+          {hasNotes && (
+            <span
+              title="Has description"
+              className="inline-flex items-center gap-1 font-mono text-[10.5px]"
+            >
+              <MessageSquare className="h-3 w-3" />1
             </span>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 
@@ -513,10 +578,10 @@ export function ProjectTasksBoard({
               <KanbanColumn
                 key={bucket.id}
                 value={bucket.id}
-                className="flex min-h-[340px] flex-col rounded-xl border border-border/80 bg-surface/50 p-2.5"
+                className="flex min-h-[360px] flex-col rounded-2xl bg-muted/45 p-2 dark:bg-white/[0.025]"
               >
-                {/* Column Header */}
-                <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
+                {/* Relatio Elevated Column Header Bar */}
+                <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-card px-2.5 py-2 shadow-2xs">
                   <div className="flex min-w-0 items-center gap-2">
                     {bucket.avatar ? (
                       <UserAvatar
@@ -526,27 +591,32 @@ export function ProjectTasksBoard({
                         size="xs"
                       />
                     ) : (
-                      bucket.dotClass && (
-                        <span
-                          className={cn(
-                            "h-2 w-2 shrink-0 rounded-full",
-                            bucket.dotClass
-                          )}
-                          aria-hidden="true"
-                        />
-                      )
+                      <span
+                        className={cn(
+                          "inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-semibold",
+                          bucket.countClass ?? "bg-muted text-muted-foreground"
+                        )}
+                      >
+                        {bucket.dotClass && (
+                          <span
+                            className={cn(
+                              "h-1.5 w-1.5 shrink-0 rounded-[2px]",
+                              bucket.dotClass
+                            )}
+                            aria-hidden="true"
+                          />
+                        )}
+                        {items.length}
+                      </span>
                     )}
-                    <h3 className="truncate text-xs font-semibold tracking-tight text-foreground">
+                    <h3 className="truncate text-xs font-semibold tracking-[-0.01em] text-foreground">
                       {bucket.label}
                     </h3>
-                    <span
-                      className={cn(
-                        "inline-flex min-w-[20px] shrink-0 items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium",
-                        bucket.countClass ?? "bg-muted text-muted-foreground"
-                      )}
-                    >
-                      {items.length}
-                    </span>
+                    {bucket.avatar && (
+                      <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+                        {items.length}
+                      </span>
+                    )}
                   </div>
 
                   {isOwner && (
@@ -557,7 +627,7 @@ export function ProjectTasksBoard({
                       }
                       aria-label={`Add task to ${bucket.label}`}
                       title={`Add task to ${bucket.label}`}
-                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-background hover:text-foreground cursor-pointer"
+                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-surface hover:text-foreground active:scale-[0.94] cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>

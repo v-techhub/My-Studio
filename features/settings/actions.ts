@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import { sendTestNotificationEmail } from "@/lib/email/notifications";
+import { isResendConfigured } from "@/lib/email/resend";
 import {
   connectorUpdateSchema,
   generalSettingsSchema,
@@ -349,5 +351,95 @@ export async function updateConnectorAction(
   }
 
   revalidatePath("/settings");
+  return { ok: true };
+}
+
+export async function sendTestNotificationEmailAction(): Promise<SettingsActionResult> {
+  if (!isResendConfigured()) {
+    return {
+      error: "RESEND_API_KEY is not configured in your environment variables.",
+    };
+  }
+
+  if (!getSupabaseEnv().isConfigured) {
+    return { error: "Supabase is not configured." };
+  }
+
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
+  if (!userId) {
+    return { error: "Your session expired. Please sign in again." };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("email, full_name")
+    .eq("id", userId)
+    .maybeSingle<{ email: string | null; full_name: string | null }>();
+
+  const claimEmail =
+    typeof claimsData?.claims?.email === "string"
+      ? claimsData.claims.email
+      : "";
+  const email = profile?.email?.trim() || claimEmail;
+  if (!email) {
+    return { error: "No email address found for your account." };
+  }
+
+  const res = await sendTestNotificationEmail({
+    email,
+    fullName: profile?.full_name?.trim() || email.split("@")[0] || "there",
+  });
+
+  if (!res.ok) {
+    return {
+      error:
+        res.error ||
+        "Could not send test email. Verify your Resend API key and domain.",
+    };
+  }
+
+  return { ok: true };
+}
+
+export async function completeWorkspaceTourAction(): Promise<SettingsActionResult> {
+  if (!getSupabaseEnv().isConfigured) {
+    return { ok: true };
+  }
+
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
+  if (!userId) {
+    return { error: "Unauthorized." };
+  }
+
+  const existingRes = await supabase
+    .from("profiles")
+    .select("preferences")
+    .eq("id", userId)
+    .maybeSingle<{ preferences?: Partial<UserPreferences> | null }>();
+
+  // Gracefully succeed if preferences column migration isn't applied yet
+  if (existingRes.error?.code === "42703") {
+    return { ok: true };
+  }
+
+  const current = mergeUserPreferences(existingRes.data?.preferences);
+  const nextPrefs: UserPreferences = {
+    ...current,
+    tourCompletedAt: new Date().toISOString(),
+  };
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ preferences: nextPrefs })
+    .eq("id", userId);
+
+  if (error && error.code !== "42703") {
+    return { error: error.message };
+  }
+
   return { ok: true };
 }

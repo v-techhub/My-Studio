@@ -18,7 +18,7 @@ export default function SettingsPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
+        <div className="w-full px-5 py-10 sm:px-8">
           <div className="h-8 w-36 animate-pulse rounded-md bg-muted" />
           <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[216px_minmax(0,1fr)]">
             <div className="space-y-2">

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/dal/auth";
 import { getProjectWorkspace } from "@/lib/dal/projects";
 import { getProjectMessages } from "@/lib/dal/messages";
+import { getProjectFiles } from "@/lib/dal/files";
 import { ProjectMessagesView } from "@/components/messages/project-messages-view";
 
 async function ProjectMessagesContent({
@@ -12,9 +13,10 @@ async function ProjectMessagesContent({
 }) {
   const { id } = await params;
   const user = await requireUser();
-  const [workspace, messages] = await Promise.all([
+  const [workspace, messages, files] = await Promise.all([
     getProjectWorkspace(id, user.id),
     getProjectMessages(id),
+    getProjectFiles(id),
   ]);
 
   if (!workspace) {
@@ -34,7 +36,9 @@ async function ProjectMessagesContent({
       currentUserId={user.id}
       currentUserName={user.fullName || user.email.split("@")[0] || "You"}
       currentUserEmail={user.email}
+      currentUserAvatarUrl={user.avatarUrl}
       members={workspace.members}
+      files={files}
       initialMessages={messages}
       todayKey={todayKey}
       yesterdayKey={yesterdayKey}
@@ -51,7 +55,7 @@ export default function ProjectMessagesPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-8">
+        <div className="w-full px-5 py-6 sm:px-8">
           <div className="h-[520px] animate-pulse rounded-2xl border border-border bg-muted/40" />
         </div>
       }

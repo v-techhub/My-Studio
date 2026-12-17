@@ -11,6 +11,8 @@ import {
   WifiOff,
   Loader2,
   CornerDownLeft,
+  AtSign,
+  Hash,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -18,8 +20,19 @@ import {
   sendMessageAction,
 } from "@/features/messages/actions";
 import { StudioToast, useStudioToast } from "@/components/ui/studio-toast";
-import { UserAvatar } from "@/components/ui/user-avatar";
+import { UserAvatar, UserAvatarGroup } from "@/components/ui/user-avatar";
+import { RichReferenceText } from "@/components/ui/rich-reference-text";
+import {
+  detectReferenceTrigger,
+  ReferenceAutocompletePopover,
+  type ReferenceTrigger,
+} from "@/components/ui/reference-popover";
 import { resolveAccent } from "@/lib/accent";
+import {
+  playMessageReceived,
+  playMessageSent,
+} from "@/lib/audio/sound-cues";
+import type { ProjectFileItem } from "@/lib/dal/files";
 import type { ProjectMessageItem } from "@/lib/dal/messages";
 import type { ProjectMemberProfile } from "@/lib/dal/projects";
 import { cn } from "@/lib/utils";
@@ -55,24 +68,15 @@ function formatTime(iso: string): string {
   });
 }
 
-function getInitials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .map((p) => p[0]?.toUpperCase() ?? "")
-      .join("")
-      .slice(0, 2) || "MS"
-  );
-}
-
 export function ProjectMessagesView({
   projectId,
   projectName,
   currentUserId,
   currentUserName,
   currentUserEmail,
+  currentUserAvatarUrl,
   members,
+  files = [],
   initialMessages,
   todayKey,
   yesterdayKey,
@@ -83,7 +87,9 @@ export function ProjectMessagesView({
   currentUserId: string;
   currentUserName: string;
   currentUserEmail: string;
+  currentUserAvatarUrl?: string | null;
   members: ProjectMemberProfile[];
+  files?: ProjectFileItem[];
   initialMessages: ProjectMessageItem[];
   todayKey: string;
   yesterdayKey: string;
@@ -100,6 +106,8 @@ export function ProjectMessagesView({
     "connecting" | "live" | "offline"
   >("connecting");
   const [hasNewBelow, setHasNewBelow] = React.useState(false);
+  const [refTrigger, setRefTrigger] = React.useState<ReferenceTrigger>(null);
+  const [refActiveIndex, setRefActiveIndex] = React.useState(0);
 
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
@@ -113,6 +121,26 @@ export function ProjectMessagesView({
     return map;
   }, [members]);
 
+  const resolvedCurrentUserAvatar =
+    currentUserAvatarUrl ?? memberMap.get(currentUserId)?.avatarUrl ?? null;
+
+  const activeMatches = React.useMemo(() => {
+    if (!refTrigger) return [];
+    const q = refTrigger.query.toLowerCase();
+    if (refTrigger.kind === "mention") {
+      return members.filter(
+        (m) =>
+          m.fullName.toLowerCase().includes(q) ||
+          m.email.toLowerCase().includes(q)
+      );
+    }
+    return files.filter(
+      (f) =>
+        f.name.toLowerCase().includes(q) ||
+        f.uploaderName.toLowerCase().includes(q)
+    );
+  }, [refTrigger, members, files]);
+
   const scrollToBottom = React.useCallback((smooth = true) => {
     const el = scrollRef.current;
     if (!el) return;
@@ -123,13 +151,11 @@ export function ProjectMessagesView({
     setHasNewBelow(false);
   }, []);
 
-  // Scroll to bottom on initial mount & mark project messages read
   React.useEffect(() => {
     scrollToBottom(false);
     void markProjectMessagesReadAction(projectId);
   }, [projectId, scrollToBottom]);
 
-  // Track whether user is near bottom of the message thread
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
@@ -141,7 +167,6 @@ export function ProjectMessagesView({
     }
   };
 
-  // Subscribe to Supabase Realtime INSERT events for this project's messages
   React.useEffect(() => {
     let supabase;
     try {
@@ -182,19 +207,21 @@ export function ProjectMessagesView({
             senderEmail:
               senderMember?.email ??
               (row.sender_id === currentUserId ? currentUserEmail : ""),
-            senderAvatarUrl: senderMember?.avatarUrl ?? null,
+            senderAvatarUrl:
+              senderMember?.avatarUrl ??
+              (row.sender_id === currentUserId
+                ? resolvedCurrentUserAvatar
+                : null),
             body: row.body,
             created_at: row.created_at,
           };
 
           setMessages((prev) => {
-            // Skip if already present by ID
             if (prev.some((m) => m.id === incoming.id)) {
               return prev.map((m) =>
                 m.id === incoming.id ? { ...incoming, pending: false } : m
               );
             }
-            // Replace matching optimistic message from current user
             const optimisticIdx = prev.findIndex(
               (m) =>
                 m.pending &&
@@ -210,6 +237,7 @@ export function ProjectMessagesView({
           });
 
           if (row.sender_id !== currentUserId) {
+            playMessageReceived();
             void markProjectMessagesReadAction(projectId);
           }
 
@@ -236,11 +264,11 @@ export function ProjectMessagesView({
     currentUserId,
     currentUserName,
     currentUserEmail,
+    resolvedCurrentUserAvatar,
     memberMap,
     scrollToBottom,
   ]);
 
-  // Auto-grow textarea height smoothly
   const adjustTextareaHeight = () => {
     const el = textareaRef.current;
     if (!el) return;
@@ -248,9 +276,70 @@ export function ProjectMessagesView({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   };
 
+  const insertToken = (token: string) => {
+    const el = textareaRef.current;
+    const caret = el?.selectionStart ?? draft.length;
+    if (!refTrigger) return;
+
+    const next = `${draft.slice(0, refTrigger.start)}${token} ${draft.slice(caret)}`;
+    setDraft(next);
+    setRefTrigger(null);
+    playMessageSent();
+    setRefActiveIndex(0);
+
+    requestAnimationFrame(() => {
+      if (!el) return;
+      const pos = refTrigger.start + token.length + 1;
+      el.focus();
+      el.setSelectionRange(pos, pos);
+      adjustTextareaHeight();
+    });
+  };
+
+  const handleSelectMember = (member: ProjectMemberProfile) => {
+    const handle = member.fullName.trim() || member.email.split("@")[0];
+    insertToken(`@${handle}`);
+  };
+
+  const handleSelectFile = (file: ProjectFileItem) => {
+    insertToken(`#${file.name}`);
+  };
+
+  const openQuickTrigger = (symbol: "@" | "#") => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const caret = el.selectionStart ?? draft.length;
+    const needsSpace = caret > 0 && !/\s/.test(draft[caret - 1]);
+    const prefix = needsSpace ? ` ${symbol}` : symbol;
+    const next = `${draft.slice(0, caret)}${prefix}${draft.slice(caret)}`;
+    const nextCaret = caret + prefix.length;
+    setDraft(next);
+    setRefTrigger(detectReferenceTrigger(next, nextCaret));
+    setRefActiveIndex(0);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(nextCaret, nextCaret);
+      adjustTextareaHeight();
+    });
+  };
+
+  const handleDraftChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const next = e.target.value;
+    const caret = e.target.selectionStart ?? next.length;
+    setDraft(next);
+    adjustTextareaHeight();
+
+    const detected = detectReferenceTrigger(next, caret);
+    setRefTrigger(detected);
+    setRefActiveIndex(0);
+  };
+
   const handleSend = async () => {
     const trimmed = draft.trim();
     if (!trimmed || sending) return;
+
+    setRefTrigger(null);
+    playMessageSent();
 
     const tempId = `temp-${crypto.randomUUID()}`;
     const optimisticMsg: LocalMessage = {
@@ -259,7 +348,7 @@ export function ProjectMessagesView({
       sender_id: currentUserId,
       senderName: currentUserName,
       senderEmail: currentUserEmail,
-      senderAvatarUrl: memberMap.get(currentUserId)?.avatarUrl ?? null,
+      senderAvatarUrl: resolvedCurrentUserAvatar,
       body: trimmed,
       created_at: new Date().toISOString(),
       pending: true,
@@ -286,7 +375,6 @@ export function ProjectMessagesView({
       return;
     }
 
-    // Reconcile optimistic ID with real server ID (in case Realtime hasn't arrived yet)
     setMessages((prev) => {
       const alreadySynced = prev.some((m) => m.id === res.id);
       if (alreadySynced) {
@@ -306,6 +394,37 @@ export function ProjectMessagesView({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (refTrigger && activeMatches.length > 0) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setRefActiveIndex((prev) => (prev + 1) % activeMatches.length);
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setRefActiveIndex(
+          (prev) => (prev - 1 + activeMatches.length) % activeMatches.length
+        );
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        const item = activeMatches[refActiveIndex] ?? activeMatches[0];
+        if (refTrigger.kind === "mention") {
+          handleSelectMember(item as ProjectMemberProfile);
+        } else {
+          handleSelectFile(item as ProjectFileItem);
+        }
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setRefTrigger(null);
+    playMessageSent();
+        return;
+      }
+    }
+
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       void handleSend();
@@ -322,43 +441,62 @@ export function ProjectMessagesView({
   };
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-14.5rem)] min-h-[440px] w-full max-w-6xl flex-col px-4 py-4 sm:h-[calc(100dvh-13.5rem)] sm:px-8 sm:py-6">
-      {/* Main Architectural Chat Surface */}
-      <div className="relative flex flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card">
-        {/* Thread Top Bar */}
-        <div className="flex items-center justify-between gap-3 border-b border-border bg-surface/50 px-5 py-3">
+    <div className="flex h-[calc(100dvh-14.5rem)] min-h-[460px] w-full flex-col px-4 py-4 sm:h-[calc(100dvh-13.5rem)] sm:px-8 sm:py-5">
+      {/* Main Apple-Native Chat Surface */}
+      <div className="relative flex flex-1 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs">
+        {/* Frosted Thread Top Bar */}
+        <div className="flex items-center justify-between gap-3 border-b border-border/70 bg-surface/50 px-5 py-3 backdrop-blur-md">
           <div className="flex min-w-0 items-center gap-2.5">
             <MessageSquare className={cn("h-4 w-4 shrink-0", palette.text)} />
             <div className="min-w-0">
-              <div className="truncate text-xs font-semibold text-foreground">
+              <div className="truncate text-xs font-semibold tracking-[-0.01em] text-foreground">
                 {projectName} Thread
               </div>
               <div className="truncate text-[11px] text-muted-foreground">
                 {members.length}{" "}
-                {members.length === 1 ? "participant" : "participants"} ·
-                Private project conversation
+                {members.length === 1 ? "participant" : "participants"} · Type{" "}
+                <span className="font-mono text-foreground/80">@</span> to mention
+                or <span className="font-mono text-foreground/80">#</span> to
+                reference a file
               </div>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-[10.5px] font-medium text-muted-foreground">
-            {realtimeStatus === "live" ? (
-              <>
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                <Wifi className="h-3 w-3 text-emerald-500" />
-                <span>Live</span>
-              </>
-            ) : realtimeStatus === "offline" ? (
-              <>
-                <WifiOff className="h-3 w-3 text-amber-500" />
-                <span>Reconnecting</span>
-              </>
-            ) : (
-              <>
-                <Loader2 className="h-3 w-3 animate-spin" />
-                <span>Connecting</span>
-              </>
+          <div className="flex shrink-0 items-center gap-3">
+            {members.length > 0 && (
+              <div className="hidden sm:block">
+                <UserAvatarGroup
+                  people={members.map((m) => ({
+                    id: m.userId,
+                    name: m.fullName,
+                    avatarUrl: m.avatarUrl,
+                    subtitle: m.role === "owner" ? "Owner" : "Client",
+                  }))}
+                  max={4}
+                  size="sm"
+                />
+              </div>
             )}
+
+            <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-background px-2.5 py-1 text-[10.5px] font-medium text-muted-foreground">
+              {realtimeStatus === "live" ? (
+                <>
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <Wifi className="h-3 w-3 text-emerald-500" />
+                  <span>Live</span>
+                </>
+              ) : realtimeStatus === "offline" ? (
+                <>
+                  <WifiOff className="h-3 w-3 text-amber-500" />
+                  <span>Reconnecting</span>
+                </>
+              ) : (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <span>Connecting</span>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -377,8 +515,9 @@ export function ProjectMessagesView({
                 Start the conversation
               </h3>
               <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                Keep all project updates, approvals, and client feedback in one
-                calm place instead of scattered WhatsApp threads.
+                Mention teammates with <span className="font-mono text-foreground">@name</span> or
+                reference project deliverables with{" "}
+                <span className="font-mono text-foreground">#filename</span>.
               </p>
             </div>
           ) : (
@@ -400,17 +539,22 @@ export function ProjectMessagesView({
                     5 * 60 * 1000;
 
                 const isMe = msg.sender_id === currentUserId;
-                const senderRole = memberMap.get(msg.sender_id)?.role;
+                const senderProfile = memberMap.get(msg.sender_id);
+                const senderRole = senderProfile?.role;
+                const avatarUrl =
+                  msg.senderAvatarUrl ??
+                  senderProfile?.avatarUrl ??
+                  (isMe ? resolvedCurrentUserAvatar : null);
 
                 return (
                   <React.Fragment key={msg.id}>
                     {showDateDivider && (
                       <div className="my-5 flex items-center gap-3">
-                        <div className="h-px flex-1 bg-border" />
+                        <div className="h-px flex-1 bg-border/70" />
                         <span className="font-mono text-[10px] font-medium tracking-wider uppercase text-muted-foreground">
                           {formatDayLabel(dayKey, todayKey, yesterdayKey)}
                         </span>
-                        <div className="h-px flex-1 bg-border" />
+                        <div className="h-px flex-1 bg-border/70" />
                       </div>
                     )}
 
@@ -426,14 +570,14 @@ export function ProjectMessagesView({
                           : ""
                       )}
                     >
-                      {/* Other participant avatar (left) */}
+                      {/* Incoming participant avatar (left) */}
                       {!isMe && (
                         <div className="w-7 shrink-0">
                           {!sameSenderAsPrev && (
                             <UserAvatar
                               name={msg.senderName}
                               seed={msg.sender_id}
-                              avatarUrl={msg.senderAvatarUrl}
+                              avatarUrl={avatarUrl}
                               size="md"
                             />
                           )}
@@ -481,21 +625,27 @@ export function ProjectMessagesView({
                                     "rounded-br-md border border-transparent",
                                     palette.bg
                                   )
-                                : "rounded-bl-md border border-border bg-surface/80 text-foreground",
+                                : "rounded-bl-md border border-border/80 bg-surface/80 text-foreground",
                               msg.pending && "opacity-75",
                               msg.failed && "border-red-500/50 opacity-80"
                             )}
                           >
-                            {msg.body}
+                            <RichReferenceText
+                              text={msg.body}
+                              projectId={projectId}
+                              members={members}
+                              files={files}
+                              inverted={isMe}
+                              onDownloadError={(err) => showToast(err, "error")}
+                            />
                           </div>
 
-                          {/* Hover-revealed Copy button (subtly visible on touch) */}
                           <button
                             type="button"
                             onClick={() => handleCopyMessage(msg.body)}
                             title="Copy message"
                             aria-label="Copy message"
-                            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border bg-background/90 text-muted-foreground opacity-60 shadow-2xs transition hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 cursor-pointer"
+                            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border bg-background/90 text-muted-foreground opacity-60 shadow-2xs transition hover:text-foreground active:scale-[0.94] sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 cursor-pointer"
                           >
                             <Copy className="h-3 w-3" />
                           </button>
@@ -507,6 +657,20 @@ export function ProjectMessagesView({
                           </span>
                         )}
                       </div>
+
+                      {/* Outgoing current user avatar (right) */}
+                      {isMe && (
+                        <div className="w-7 shrink-0">
+                          {!sameSenderAsPrev && (
+                            <UserAvatar
+                              name={currentUserName}
+                              seed={currentUserId}
+                              avatarUrl={avatarUrl}
+                              size="md"
+                            />
+                          )}
+                        </div>
+                      )}
                     </motion.div>
                   </React.Fragment>
                 );
@@ -525,7 +689,7 @@ export function ProjectMessagesView({
               exit={{ opacity: 0, y: 8 }}
               onClick={() => scrollToBottom(true)}
               className={cn(
-                "absolute right-5 bottom-24 z-20 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium shadow-lg cursor-pointer",
+                "absolute right-5 bottom-24 z-20 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium shadow-lg active:scale-[0.97] cursor-pointer",
                 palette.bg,
                 palette.bgHover
               )}
@@ -536,46 +700,88 @@ export function ProjectMessagesView({
           )}
         </AnimatePresence>
 
-        {/* Composer */}
-        <div className="border-t border-border bg-surface/40 p-3 sm:p-4">
-          <div className="flex items-end gap-2 rounded-xl border border-border bg-background px-3 py-2 transition focus-within:border-foreground/35 focus-within:ring-2 focus-within:ring-foreground/5">
-            <textarea
-              ref={textareaRef}
-              rows={1}
-              value={draft}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                adjustTextareaHeight();
-              }}
-              onKeyDown={handleKeyDown}
-              placeholder="Write a message to your project workspace…"
-              className="max-h-40 min-h-[28px] flex-1 resize-none bg-transparent py-1 text-base text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-sm"
+        {/* Composer with @mention & #file Autocomplete */}
+        <div className="border-t border-border/70 bg-surface/40 p-3 sm:p-4">
+          <div className="relative">
+            <ReferenceAutocompletePopover
+              trigger={refTrigger}
+              members={members}
+              files={files}
+              activeIndex={refActiveIndex}
+              onSelectMember={handleSelectMember}
+              onSelectFile={handleSelectFile}
+              placement="top"
             />
-            <button
-              type="button"
-              disabled={!draft.trim() || sending}
-              onClick={() => void handleSend()}
-              aria-label="Send message"
-              className={cn(
-                "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-xs transition active:scale-95 disabled:opacity-40 cursor-pointer",
-                palette.bg,
-                palette.bgHover
-              )}
-            >
-              {sending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Send className="h-3.5 w-3.5" />
-              )}
-            </button>
+
+            <div className="flex items-end gap-2 rounded-2xl border border-border/80 bg-background px-3 py-2 shadow-2xs transition focus-within:border-foreground/35 focus-within:ring-2 focus-within:ring-foreground/5">
+              {/* Quick @ and # reference triggers */}
+              <div className="flex shrink-0 items-center gap-0.5 pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => openQuickTrigger("@")}
+                  title="Mention someone (@)"
+                  aria-label="Mention a teammate"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-surface hover:text-foreground active:scale-[0.94] cursor-pointer"
+                >
+                  <AtSign className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openQuickTrigger("#")}
+                  title={
+                    files.length > 0
+                      ? "Reference a project file (#)"
+                      : "Upload files in the Files tab to reference them"
+                  }
+                  aria-label="Reference a project file"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-surface hover:text-foreground active:scale-[0.94] cursor-pointer"
+                >
+                  <Hash className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={draft}
+                onChange={handleDraftChange}
+                onKeyDown={handleKeyDown}
+                onBlur={() => {
+                  window.setTimeout(() => setRefTrigger(null), 130);
+                }}
+                placeholder="Write a message… Type @ to mention or # to reference a file"
+                className="max-h-40 min-h-[28px] flex-1 resize-none bg-transparent py-1 text-base text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-sm"
+              />
+
+              <button
+                type="button"
+                disabled={!draft.trim() || sending}
+                onClick={() => void handleSend()}
+                aria-label="Send message"
+                className={cn(
+                  "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-xs transition active:scale-[0.94] disabled:opacity-40 cursor-pointer",
+                  palette.bg,
+                  palette.bgHover
+                )}
+              >
+                {sending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Send className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
           </div>
+
           <div className="mt-1.5 flex items-center justify-between px-1 text-[10.5px] text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <CornerDownLeft className="h-2.5 w-2.5" />
-              Enter to send · Shift+Enter for new line
+              Enter to send · Shift+Enter for new line ·{" "}
+              <span className="font-mono">@</span> people ·{" "}
+              <span className="font-mono">#</span> files
             </span>
-            <span className="font-mono text-[10px]">
-              End-to-end project scoped
+            <span className="hidden font-mono text-[10px] sm:inline">
+              {files.length} {files.length === 1 ? "file" : "files"} linkable
             </span>
           </div>
         </div>

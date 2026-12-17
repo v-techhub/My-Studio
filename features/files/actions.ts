@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import { notifyFileUploaded } from "@/lib/email/notifications";
 
 const MAX_FILE_SIZE_BYTES = 26_214_400; // 25 MB
 
@@ -73,6 +75,15 @@ export async function recordFileMetadataAction(input: {
   revalidatePath(`/projects/${parsed.data.projectId}`);
   revalidatePath(`/projects/${parsed.data.projectId}/files`);
   revalidatePath("/dashboard");
+
+  after(async () => {
+    await notifyFileUploaded({
+      projectId: parsed.data.projectId,
+      uploaderId: userId,
+      fileName: parsed.data.name,
+      sizeBytes: parsed.data.sizeBytes,
+    });
+  });
 
   return { ok: true };
 }
