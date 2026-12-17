@@ -120,7 +120,7 @@ function StepPreview({ step }: { step: number }) {
 
           <div className="mt-4 flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2">
             <span className="truncate font-mono text-[11px] text-muted-foreground">
-              https://mystudio.app/invite/9f8a2c4e...
+              https://shipdesk.space/invite/9f8a2c4e...
             </span>
             <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-600 px-3 py-1 text-[11px] font-medium text-white">
               <Copy className="h-3 w-3" /> Copy Link
@@ -249,7 +249,7 @@ export function FeatureShowcase() {
           Simple. Seamless. Smart.
         </h2>
         <p className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground sm:text-base">
-          Discover how MYStudio turns fragmented client work into a calm,
+          Discover how ShipDesk turns fragmented client work into a calm,
           structured workflow in four simple steps.
         </p>
       </BlurFade>

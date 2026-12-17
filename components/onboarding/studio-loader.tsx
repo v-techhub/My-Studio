@@ -101,7 +101,7 @@ export function StudioLaunchLoader({
 
       {/* Calm, Uncluttered Editorial Center Stage (no cramped blur box) */}
       <main className="relative z-10 mx-auto my-auto flex w-full max-w-sm flex-col items-center">
-        {/* Clean Lottie Orbital Ring around your MYStudio Logo */}
+        {/* Clean Lottie Orbital Ring around your ShipDesk Logo */}
         <div className="relative flex h-28 w-28 items-center justify-center">
           <Lottie
             src={STUDIO_LOADER_LOTTIE}
@@ -112,8 +112,8 @@ export function StudioLaunchLoader({
           <div className="absolute flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#09090b] shadow-lg">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/mystudio-logo.jpg"
-              alt="MYStudio"
+              src="/shipdesk-logo.svg"
+              alt="ShipDesk"
               className="h-full w-full object-cover"
             />
           </div>
@@ -188,7 +188,7 @@ export function StudioLaunchLoader({
             />
           </div>
           <div className="mt-2.5 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
-            <span>MYStudio Free Tier</span>
+            <span>ShipDesk Free Tier</span>
             <NumberTicker value={progress} suffix="%" />
           </div>
         </div>

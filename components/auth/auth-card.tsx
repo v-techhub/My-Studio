@@ -49,8 +49,8 @@ export function AuthCard({
             <div className="mb-4 flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-black/10 bg-[#09090b] shadow-sm dark:border-white/15">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/mystudio-logo.jpg"
-                alt="MYStudio"
+                src="/shipdesk-logo.svg"
+                alt="ShipDesk"
                 className="h-full w-full object-cover"
               />
             </div>

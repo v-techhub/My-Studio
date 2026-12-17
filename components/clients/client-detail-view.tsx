@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { toggleArchiveClientAction } from "@/features/clients/actions";
 import { ClientDrawer } from "./client-drawer";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { resolveAccent } from "@/lib/accent";
 import type { ClientDetailData } from "@/lib/dal/clients";
 import { cn } from "@/lib/utils";
@@ -78,15 +79,13 @@ export function ClientDetailView({
       {/* Editorial Profile Header */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
         <div className="flex items-center gap-4">
-          <span
-            className={cn(
-              "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-base font-semibold",
-              palette.soft,
-              palette.text
-            )}
-          >
-            {getInitials(client.name)}
-          </span>
+          <UserAvatar
+            name={client.name}
+            seed={client.id}
+            size="xl"
+            shape="rounded"
+            className="h-12 w-12 rounded-2xl text-base"
+          />
           <div>
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">

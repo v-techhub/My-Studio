@@ -132,7 +132,7 @@ export function LiveStudioPreview({
             </div>
             <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-1 font-mono text-xs text-muted-foreground">
               <Lock className={cn("h-3 w-3", palette.text)} />
-              mystudio.app/
+              shipdesk.space/
               {step === 6
                 ? `projects/${displayProject.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
                 : step === 3
@@ -172,7 +172,7 @@ export function LiveStudioPreview({
 
                 {/* Official OrbitingCircles Stage */}
                 <div className="relative my-2 flex h-[400px] w-[500px] items-center justify-center">
-                  {/* Center MYStudio Hub */}
+                  {/* Center ShipDesk Hub */}
                   <div className="relative z-10 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#09090b] shadow-2xl">
                     <BrandLogo
                       showWordmark={false}
@@ -674,7 +674,7 @@ export function LiveStudioPreview({
                         <div className="mt-4 flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2">
                           <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                           <span className="truncate font-mono text-[11px] text-muted-foreground">
-                            https://mystudio.app/invite/9f4a2c8e...
+                            https://shipdesk.space/invite/9f4a2c8e...
                           </span>
                           <span
                             className={cn(

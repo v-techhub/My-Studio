@@ -61,12 +61,22 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     metaName.trim() ||
     resolvedEmail.split("@")[0] ||
     "User";
+  const resolvedAvatar = profile?.avatar_path?.trim() || metaAvatar;
+
+  // Backfill OAuth avatar URL onto profiles.avatar_path so project teammates
+  // can see this user's profile picture in tasks, messages, and team stacks.
+  if (profile && !profile.avatar_path && metaAvatar) {
+    void supabase
+      .from("profiles")
+      .update({ avatar_path: metaAvatar })
+      .eq("id", userId);
+  }
 
   return {
     id: userId,
     email: resolvedEmail,
     fullName: resolvedName,
-    avatarUrl: metaAvatar,
+    avatarUrl: resolvedAvatar,
     profile: profile ?? null,
   };
 }

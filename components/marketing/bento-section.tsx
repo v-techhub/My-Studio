@@ -100,7 +100,7 @@ function StreamingChatVisual() {
 function OrbitingHubVisual() {
   return (
     <div className="relative flex h-68 items-center justify-center overflow-hidden">
-      {/* Center New MYStudio Logo Hub */}
+      {/* Center New ShipDesk Logo Hub */}
       <div className="relative z-10 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#09090b] shadow-xl">
         <BrandLogo
           showWordmark={false}

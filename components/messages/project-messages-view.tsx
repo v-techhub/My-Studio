@@ -18,6 +18,7 @@ import {
   sendMessageAction,
 } from "@/features/messages/actions";
 import { StudioToast, useStudioToast } from "@/components/ui/studio-toast";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { resolveAccent } from "@/lib/accent";
 import type { ProjectMessageItem } from "@/lib/dal/messages";
 import type { ProjectMemberProfile } from "@/lib/dal/projects";
@@ -181,6 +182,7 @@ export function ProjectMessagesView({
             senderEmail:
               senderMember?.email ??
               (row.sender_id === currentUserId ? currentUserEmail : ""),
+            senderAvatarUrl: senderMember?.avatarUrl ?? null,
             body: row.body,
             created_at: row.created_at,
           };
@@ -257,6 +259,7 @@ export function ProjectMessagesView({
       sender_id: currentUserId,
       senderName: currentUserName,
       senderEmail: currentUserEmail,
+      senderAvatarUrl: memberMap.get(currentUserId)?.avatarUrl ?? null,
       body: trimmed,
       created_at: new Date().toISOString(),
       pending: true,
@@ -427,9 +430,12 @@ export function ProjectMessagesView({
                       {!isMe && (
                         <div className="w-7 shrink-0">
                           {!sameSenderAsPrev && (
-                            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-surface text-[10px] font-semibold text-foreground">
-                              {getInitials(msg.senderName)}
-                            </span>
+                            <UserAvatar
+                              name={msg.senderName}
+                              seed={msg.sender_id}
+                              avatarUrl={msg.senderAvatarUrl}
+                              size="md"
+                            />
                           )}
                         </div>
                       )}

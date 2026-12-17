@@ -8,7 +8,7 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 
 export const metadata: Metadata = {
-  title: "Dashboard — MYStudio",
+  title: "Dashboard — ShipDesk",
   description: "Overview of your active client projects, tasks, and deadlines.",
 };
 

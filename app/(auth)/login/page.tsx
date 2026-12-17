@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { LoginForm } from "@/components/auth/login-form";
 
 export const metadata: Metadata = {
-  title: "Sign in — MYStudio",
-  description: "Sign in to your MYStudio workspace.",
+  title: "Sign in — ShipDesk",
+  description: "Sign in to your ShipDesk workspace.",
 };
 
 export default function LoginPage() {

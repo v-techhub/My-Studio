@@ -9,7 +9,7 @@ import {
 import { ProjectsView } from "@/components/projects/projects-view";
 
 export const metadata: Metadata = {
-  title: "Projects — MYStudio",
+  title: "Projects — ShipDesk",
   description: "Manage your dedicated client project workspaces.",
 };
 

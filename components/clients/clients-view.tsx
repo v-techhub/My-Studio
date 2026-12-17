@@ -21,6 +21,7 @@ import {
 import { toggleArchiveClientAction } from "@/features/clients/actions";
 import { ClientDrawer } from "./client-drawer";
 import { StudioToast, useStudioToast } from "@/components/ui/studio-toast";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { resolveAccent } from "@/lib/accent";
 import type { ClientListItem } from "@/lib/dal/clients";
 import { cn } from "@/lib/utils";
@@ -290,15 +291,13 @@ export function ClientsView({
                   href={`/clients/${client.id}`}
                   className="flex min-w-0 flex-1 items-center gap-3.5"
                 >
-                  <span
-                    className={cn(
-                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-semibold",
-                      palette.soft,
-                      palette.text
-                    )}
-                  >
-                    {getInitials(client.name)}
-                  </span>
+                  <UserAvatar
+                    name={client.name}
+                    seed={client.id}
+                    size="lg"
+                    shape="rounded"
+                    className="h-9 w-9 rounded-xl"
+                  />
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">

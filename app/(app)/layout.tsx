@@ -20,7 +20,7 @@ async function AuthenticatedShell({
   const displayName = user.fullName || user.email.split("@")[0] || "My";
   const firstName = displayName.split(/\s+/)[0] || "My";
   const studioName = isClientOnly
-    ? "MYStudio Portal"
+    ? "ShipDesk Portal"
     : workspace?.name ?? `${firstName}'s Studio`;
   const initials = displayName
     .split(/\s+/)

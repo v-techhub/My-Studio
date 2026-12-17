@@ -6,8 +6,8 @@ import { getInvitationPreview } from "@/lib/dal/invitations";
 import { InviteAcceptCard } from "@/components/invitations/invite-accept-card";
 
 export const metadata: Metadata = {
-  title: "Project Invitation — MYStudio",
-  description: "Accept your private client invitation to join a MYStudio project workspace.",
+  title: "Project Invitation — ShipDesk",
+  description: "Accept your private client invitation to join a ShipDesk project workspace.",
 };
 
 async function InviteContent({

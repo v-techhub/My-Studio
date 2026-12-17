@@ -16,7 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MYStudio — Client Collaboration & Project Workspace for Freelancers",
+  metadataBase: new URL("https://shipdesk.space"),
+  title: "ShipDesk — Client Collaboration & Project Workspace for Freelancers",
   description:
     "Bring client messaging, shared tasks, and private project files into one calm, organized workspace.",
 };
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
-          enableSystem={false}
+          enableSystem
           disableTransitionOnChange
         >
           <TooltipProvider delayDuration={0}>

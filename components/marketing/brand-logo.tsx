@@ -19,14 +19,14 @@ export function BrandLogo({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/mystudio-logo.jpg"
-          alt="MYStudio"
+          src="/shipdesk-logo.svg"
+          alt="ShipDesk"
           className="h-full w-full object-cover"
         />
       </span>
       {showWordmark && (
         <span className="text-[15px] font-semibold tracking-tight text-foreground">
-          MYStudio
+          ShipDesk
         </span>
       )}
     </span>

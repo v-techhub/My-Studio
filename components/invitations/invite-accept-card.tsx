@@ -140,7 +140,7 @@ export function InviteAcceptCard({
               href="/"
               className="flex h-10 w-full items-center justify-center rounded-lg border border-zinc-200 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
             >
-              Return to MYStudio
+              Return to ShipDesk
             </Link>
           )}
         </div>
@@ -155,7 +155,7 @@ export function InviteAcceptCard({
       <AuthCard
         showLogo
         title={`Join ${preview.project_name}`}
-        subtitle={`${preview.inviter_name ?? "Your freelancer"} invited you to collaborate in ${preview.workspace_name ?? "MYStudio"}.`}
+        subtitle={`${preview.inviter_name ?? "Your freelancer"} invited you to collaborate in ${preview.workspace_name ?? "ShipDesk"}.`}
         shakeKey={shakeKey}
       >
         {/* Project Invite Summary Pill */}

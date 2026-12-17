@@ -97,6 +97,69 @@ export function ToolBrandIcon({
         </svg>
       );
 
+    case "Figma":
+      return (
+        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+          <path fill="#F24E1E" d="M8.5 2H12v6.6H8.5a3.3 3.3 0 0 1 0-6.6Z" />
+          <path fill="#FF7262" d="M12 2h3.5a3.3 3.3 0 0 1 0 6.6H12V2Z" />
+          <path fill="#1ABCFE" d="M15.5 8.6a3.3 3.3 0 1 1 0 6.6 3.3 3.3 0 0 1 0-6.6Z" />
+          <path fill="#A259FF" d="M8.5 8.6H12v6.6H8.5a3.3 3.3 0 0 1 0-6.6Z" />
+          <path fill="#0ACF83" d="M8.5 15.2H12v3.3a3.3 3.3 0 1 1-3.5-3.3Z" />
+        </svg>
+      );
+
+    case "Google Calendar":
+      return (
+        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3.5" fill="#FFFFFF" stroke="#E4E4E7" strokeWidth="1" />
+          <path fill="#4285F4" d="M3 6.5A3.5 3.5 0 0 1 6.5 3h11A3.5 3.5 0 0 1 21 6.5V8H3V6.5Z" />
+          <path fill="#34A853" d="M17 17h4v1a3 3 0 0 1-3 3h-1v-4Z" />
+          <path fill="#FBBC05" d="M3 17h14v4H6.5A3.5 3.5 0 0 1 3 17.5V17Z" />
+          <path fill="#EA4335" d="M17 8h4v9h-4V8Z" />
+          <text x="10.2" y="15.3" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#18181B" fontFamily="system-ui, sans-serif">31</text>
+        </svg>
+      );
+
+    case "Loom":
+      return (
+        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" fill="#625DF5" />
+          <g stroke="#FFFFFF" strokeWidth="1.75" strokeLinecap="round">
+            <line x1="12" y1="5.5" x2="12" y2="9" />
+            <line x1="12" y1="15" x2="12" y2="18.5" />
+            <line x1="5.5" y1="12" x2="9" y2="12" />
+            <line x1="15" y1="12" x2="18.5" y2="12" />
+            <line x1="7.4" y1="7.4" x2="9.9" y2="9.9" />
+            <line x1="14.1" y1="14.1" x2="16.6" y2="16.6" />
+            <line x1="16.6" y1="7.4" x2="14.1" y2="9.9" />
+            <line x1="9.9" y1="14.1" x2="7.4" y2="16.6" />
+          </g>
+          <circle cx="12" cy="12" r="2.2" fill="#FFFFFF" />
+        </svg>
+      );
+
+    case "Stripe":
+      return (
+        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" fill="#635BFF" />
+          <path
+            fill="#FFFFFF"
+            d="M11.6 9.8c0-.7.6-1 1.5-1 1.3 0 2.9.4 4.1 1.1V6.3c-1.4-.5-2.7-.8-4.1-.8-3.4 0-5.6 1.8-5.6 4.7 0 4.6 6.3 3.9 6.3 5.9 0 .8-.7 1.1-1.7 1.1-1.5 0-3.3-.6-4.7-1.4v3.6c1.6.7 3.2 1 4.7 1 3.5 0 5.9-1.7 5.9-4.7 0-5-6.4-4.1-6.4-5.9Z"
+          />
+        </svg>
+      );
+
+    case "Linear":
+      return (
+        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" fill="#5E6AD2" />
+          <path
+            fill="#FFFFFF"
+            d="M5.6 14.3 9.7 18.4A7 7 0 0 1 5.6 14.3Zm-.6-2.4 7.1 7.1c-.4 0-.9-.1-1.3-.2l-5.6-5.6c-.1-.4-.2-.9-.2-1.3Zm.8-2.3 8.6 8.6c-.4.2-.8.4-1.2.5L5.3 10.8c.1-.4.3-.8.5-1.2Zm1.7-1.9 9.8 9.8c-.3.3-.6.5-1 .7L6.8 8.7c.2-.4.4-.7.7-1Zm2.3-1.4A7 7 0 0 1 18.7 15.2L9.8 6.3Z"
+          />
+        </svg>
+      );
+
     default:
       return null;
   }

@@ -10,8 +10,8 @@ const columns: Testimonial[][] = [
   [
     {
       quote:
-        "Switching our client projects to MYStudio cut back-and-forth WhatsApp messages in half. Everything stays tied to the right deliverable.",
-      highlight: "MYStudio",
+        "Switching our client projects to ShipDesk cut back-and-forth WhatsApp messages in half. Everything stays tied to the right deliverable.",
+      highlight: "ShipDesk",
       name: "Alex Rivera",
       role: "Freelance Product Designer",
       initials: "AR",
@@ -62,7 +62,7 @@ const columns: Testimonial[][] = [
   [
     {
       quote:
-        "I sent a MYStudio invite link to a non-technical founder and they were messaging and uploading brand briefs two minutes later.",
+        "I sent a ShipDesk invite link to a non-technical founder and they were messaging and uploading brand briefs two minutes later.",
       highlight: "two minutes later",
       name: "Carlos Gomez",
       role: "Webflow & Next.js Freelancer",
@@ -78,7 +78,7 @@ const columns: Testimonial[][] = [
     },
     {
       quote:
-        "MYStudio gave my freelance workflow a sense of polish that clients notice immediately on day one.",
+        "ShipDesk gave my freelance workflow a sense of polish that clients notice immediately on day one.",
       highlight: "sense of polish",
       name: "Tom Chen",
       role: "Frontend Architect",

@@ -7,7 +7,7 @@ export const STUDIO_LOADER_LOTTIE = {
   op: 120,
   w: 200,
   h: 200,
-  nm: "MYStudio Editorial Assembly",
+  nm: "ShipDesk Editorial Assembly",
   ddd: 0,
   assets: [],
   layers: [

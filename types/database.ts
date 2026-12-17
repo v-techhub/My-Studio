@@ -11,6 +11,31 @@ export type ActivityType =
   | "task_status_changed"
   | "file_uploaded";
 
+export interface UserNotificationPreferences {
+  taskAssigned: boolean;
+  taskStatusChanged: boolean;
+  clientMessages: boolean;
+  fileUploads: boolean;
+  dailyDigest: boolean;
+  soundCues: boolean;
+}
+
+export interface UserPreferences {
+  defaultTasksView: "timeline" | "board" | "list";
+  defaultTasksGroupBy: "phase" | "status" | "priority" | "assignee" | "due_date" | "none";
+  weekStartsOn: 0 | 1;
+  compactMode: boolean;
+  notifications: UserNotificationPreferences;
+}
+
+export interface WorkspaceConnectorEntry {
+  enabled: boolean;
+  connectedAt: string | null;
+  config: Record<string, string>;
+}
+
+export type WorkspaceConnectorsMap = Record<string, WorkspaceConnectorEntry>;
+
 export interface Profile {
   id: string;
   email: string;
@@ -20,6 +45,7 @@ export interface Profile {
   client_volume: string | null;
   replaced_tools: string[];
   accent_color: string;
+  preferences?: Partial<UserPreferences> | null;
   onboarding_completed_at: string | null;
   created_at: string;
   updated_at: string;
@@ -28,6 +54,7 @@ export interface Profile {
 export interface Workspace {
   id: string;
   name: string;
+  connectors?: WorkspaceConnectorsMap | null;
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -104,7 +131,9 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   assignee_id: string | null;
+  start_date: string | null;
   due_date: string | null;
+  phase: string | null;
   position: number;
   created_by: string;
   created_at: string;

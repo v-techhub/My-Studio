@@ -457,7 +457,7 @@ export function OnboardingFlow({
                     />
                     <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
                       <span className="font-mono text-[11px]">
-                        mystudio.app/
+                        shipdesk.space/
                         <span className="text-foreground">{studioSlug}</span>
                       </span>
                       <span className="inline-flex items-center gap-1 text-[11px]">
@@ -902,7 +902,7 @@ export function OnboardingFlow({
                     className={cn(palette.bg, palette.bgHover)}
                   >
                     <Rocket className="h-3.5 w-3.5" />
-                    <span>Launch My Studio</span>
+                    <span>Launch ShipDesk</span>
                   </ShimmerButton>
                 )}
               </div>
@@ -911,7 +911,7 @@ export function OnboardingFlow({
 
           {/* Subtle Editorial Footer */}
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>MYStudio · Private Client Workspaces</span>
+            <span>ShipDesk · Private Client Workspaces</span>
             <span className="font-mono">
               {step} / {TOTAL_STEPS}
             </span>

@@ -2,40 +2,275 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Trash2, AlertCircle } from "lucide-react";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  AlertCircle,
+  AlertTriangle,
+  AlignLeft,
+  CalendarDays,
+  ChevronDown,
+  Circle,
+  Flag,
+  FolderOpen,
+  Plus,
+  Tag,
+  Trash2,
+  UserRound,
+  X,
+} from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { LoadingState } from "@/components/ui/thinking-orb";
+import { UserAvatar, UserAvatarGroup } from "@/components/ui/user-avatar";
 import {
   createTaskAction,
   deleteTaskAction,
   updateTaskAction,
 } from "@/features/tasks/actions";
-import { resolveAccent } from "@/lib/accent";
+import { DEFAULT_TASK_PHASES } from "@/features/tasks/schemas";
 import type { ProjectMemberProfile } from "@/lib/dal/projects";
 import type { ProjectTaskItem } from "@/lib/dal/tasks";
 import type { TaskPriority, TaskStatus } from "@/types/database";
 import { cn } from "@/lib/utils";
 
-function TaskDrawerForm({
+const STATUS_OPTIONS: Array<{
+  value: TaskStatus;
+  label: string;
+  dot: string;
+}> = [
+  { value: "todo", label: "To Do", dot: "bg-zinc-400" },
+  { value: "in_progress", label: "In Progress", dot: "bg-blue-500" },
+  { value: "in_review", label: "In Review", dot: "bg-amber-500" },
+  { value: "done", label: "Done", dot: "bg-emerald-500" },
+];
+
+const PRIORITY_OPTIONS: Array<{
+  value: TaskPriority;
+  label: string;
+  dot: string;
+  textClass: string;
+}> = [
+  { value: "low", label: "Low", dot: "bg-zinc-400", textClass: "" },
+  { value: "medium", label: "Medium", dot: "bg-amber-500", textClass: "" },
+  {
+    value: "high",
+    label: "High",
+    dot: "bg-orange-500",
+    textClass: "text-orange-500",
+  },
+  {
+    value: "urgent",
+    label: "Urgent",
+    dot: "bg-red-500",
+    textClass: "text-red-500",
+  },
+];
+
+function PropertyRow({
+  label,
+  icon,
+  children,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[116px_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[132px_minmax(0,1fr)]">
+      <div className="flex h-9 items-center gap-2 text-xs text-muted-foreground">
+        <span className="shrink-0 opacity-80">{icon}</span>
+        <span className="truncate">{label}</span>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+function MentionTextarea({
+  id,
+  value,
+  onChange,
+  members,
+  disabled,
+  placeholder,
+  rows = 3,
+}: {
+  id?: string;
+  value: string;
+  onChange: (next: string) => void;
+  members: ProjectMemberProfile[];
+  disabled?: boolean;
+  placeholder?: string;
+  rows?: number;
+}) {
+  const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
+  const [mentionQuery, setMentionQuery] = React.useState<string | null>(null);
+  const [mentionStart, setMentionStart] = React.useState<number>(-1);
+  const [activeIndex, setActiveIndex] = React.useState(0);
+
+  const matches = React.useMemo(() => {
+    if (mentionQuery === null) return [];
+    const q = mentionQuery.toLowerCase();
+    return members.filter(
+      (m) =>
+        m.fullName.toLowerCase().includes(q) ||
+        m.email.toLowerCase().includes(q)
+    );
+  }, [mentionQuery, members]);
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const next = e.target.value;
+    const caret = e.target.selectionStart ?? next.length;
+    onChange(next);
+
+    const beforeCaret = next.slice(0, caret);
+    const match = beforeCaret.match(/(?:^|\s)@([^\s@]*)$/);
+    if (match && members.length > 0) {
+      setMentionQuery(match[1]);
+      setMentionStart(caret - match[1].length - 1);
+      setActiveIndex(0);
+    } else {
+      setMentionQuery(null);
+      setMentionStart(-1);
+    }
+  };
+
+  const insertMention = (member: ProjectMemberProfile) => {
+    const el = textareaRef.current;
+    const caret = el?.selectionStart ?? value.length;
+    if (mentionStart < 0) return;
+
+    const handle = member.fullName.trim() || member.email.split("@")[0];
+    const next = `${value.slice(0, mentionStart)}@${handle} ${value.slice(caret)}`;
+    onChange(next);
+    setMentionQuery(null);
+    setMentionStart(-1);
+
+    requestAnimationFrame(() => {
+      if (!el) return;
+      const pos = mentionStart + handle.length + 2;
+      el.focus();
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (mentionQuery === null || matches.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % matches.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev - 1 + matches.length) % matches.length);
+    } else if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault();
+      insertMention(matches[activeIndex] ?? matches[0]);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setMentionQuery(null);
+    }
+  };
+
+  return (
+    <div className="relative">
+      <textarea
+        ref={textareaRef}
+        id={id}
+        rows={rows}
+        value={value}
+        disabled={disabled}
+        onChange={handleTextChange}
+        onKeyDown={handleKeyDown}
+        onBlur={() => {
+          setTimeout(() => setMentionQuery(null), 120);
+        }}
+        placeholder={placeholder}
+        className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground transition focus:border-foreground/40 focus:ring-2 focus:ring-foreground/8 focus:outline-none disabled:opacity-50"
+      />
+      {mentionQuery !== null && matches.length > 0 && (
+        <div
+          role="listbox"
+          className="absolute right-0 left-0 z-50 mt-1 max-h-40 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg"
+        >
+          {matches.map((member, idx) => (
+            <button
+              key={member.userId}
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                insertMention(member);
+              }}
+              className={cn(
+                "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition cursor-pointer",
+                idx === activeIndex
+                  ? "bg-accent text-accent-foreground"
+                  : "text-popover-foreground hover:bg-accent/60"
+              )}
+            >
+              <UserAvatar
+                name={member.fullName}
+                seed={member.userId}
+                avatarUrl={member.avatarUrl}
+                size="xs"
+              />
+              <span className="truncate font-medium">{member.fullName}</span>
+              <span className="ml-auto text-[10px] text-muted-foreground capitalize">
+                {member.role}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProjectTeamAvatars({ members }: { members: ProjectMemberProfile[] }) {
+  if (members.length === 0) return null;
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="hidden text-[11px] text-muted-foreground sm:inline">
+        Project team
+      </span>
+      <UserAvatarGroup
+        people={members.map((m) => ({
+          id: m.userId,
+          name: m.fullName,
+          avatarUrl: m.avatarUrl,
+          subtitle: m.role === "owner" ? "Owner" : "Client",
+        }))}
+        max={3}
+        size="sm"
+      />
+    </div>
+  );
+}
+
+function TaskModalForm({
   projectId,
   task,
   members,
-  accentColor,
+  phaseOptions,
   onClose,
 }: {
   projectId: string;
   task: ProjectTaskItem | null;
   members: ProjectMemberProfile[];
-  accentColor?: string | null;
+  phaseOptions: string[];
   onClose: () => void;
 }) {
   const router = useRouter();
-  const palette = resolveAccent(accentColor);
   const isEditing = Boolean(task);
 
   const [title, setTitle] = React.useState(task?.title ?? "");
@@ -46,11 +281,48 @@ function TaskDrawerForm({
   const [priority, setPriority] = React.useState<TaskPriority>(
     task?.priority ?? "medium"
   );
+  const [phase, setPhase] = React.useState(task?.phase ?? "");
   const [assigneeId, setAssigneeId] = React.useState(task?.assignee_id ?? "");
+  const [startDate, setStartDate] = React.useState(task?.start_date ?? "");
   const [dueDate, setDueDate] = React.useState(task?.due_date ?? "");
   const [saving, setSaving] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
+  const [discardPrompt, setDiscardPrompt] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+
+  const initialSnapshot = React.useRef(
+    JSON.stringify({
+      title: task?.title ?? "",
+      description: task?.description ?? "",
+      status: task?.status ?? "todo",
+      priority: task?.priority ?? "medium",
+      phase: task?.phase ?? "",
+      assigneeId: task?.assignee_id ?? "",
+      startDate: task?.start_date ?? "",
+      dueDate: task?.due_date ?? "",
+    })
+  );
+
+  const isDirty =
+    JSON.stringify({
+      title,
+      description,
+      status,
+      priority,
+      phase,
+      assigneeId,
+      startDate,
+      dueDate,
+    }) !== initialSnapshot.current;
+
+  const requestClose = React.useCallback(() => {
+    if (saving || deleting) return;
+    if (isDirty) {
+      setDiscardPrompt(true);
+    } else {
+      onClose();
+    }
+  }, [saving, deleting, isDirty, onClose]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -62,7 +334,9 @@ function TaskDrawerForm({
       description,
       status,
       priority,
+      phase: phase || null,
       assigneeId: assigneeId || null,
+      startDate: startDate || null,
       dueDate: dueDate || null,
     };
 
@@ -97,224 +371,481 @@ function TaskDrawerForm({
     router.refresh();
   };
 
+  const selectedStatus =
+    STATUS_OPTIONS.find((s) => s.value === status) ?? STATUS_OPTIONS[0];
+  const selectedPriority =
+    PRIORITY_OPTIONS.find((p) => p.value === priority) ?? PRIORITY_OPTIONS[1];
+  const selectedAssignee = members.find((m) => m.userId === assigneeId) ?? null;
+  const phaseValue = phase.trim() || "__none__";
+  const allPhaseChoices = React.useMemo(() => {
+    const set = new Set<string>(phaseOptions);
+    if (phase.trim()) set.add(phase.trim());
+    return Array.from(set);
+  }, [phaseOptions, phase]);
+
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-1 flex-col justify-between gap-6 px-6 pb-6"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      <div className="space-y-4">
+      {/* Modal Header */}
+      <header className="flex items-center justify-between gap-3 px-6 pt-5 pb-3">
+        <div>
+          <DialogTitle className="text-[15px] font-semibold tracking-tight text-foreground">
+            {isEditing ? "Edit task" : "Create task"}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            {isEditing
+              ? "Update task details, status, assignee, and schedule."
+              : "Create a new task for this project workspace."}
+          </DialogDescription>
+        </div>
+
+        <button
+          type="button"
+          onClick={requestClose}
+          disabled={saving || deleting}
+          aria-label="Close modal"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition hover:bg-surface hover:text-foreground disabled:opacity-50 cursor-pointer"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </header>
+
+      {/* Scrollable Body */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
+        {/* Work group context breadcrumb */}
+        <div className="mb-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <FolderOpen className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">
+            {phase.trim() || "Tasks without a group"}
+          </span>
+        </div>
+
+        {/* Task Name */}
+        <div className="space-y-1.5">
+          <label
+            htmlFor="task-modal-title"
+            className="block text-[11px] font-medium text-muted-foreground"
+          >
+            Task name
+          </label>
+          <input
+            id="task-modal-title"
+            type="text"
+            required
+            autoFocus
+            maxLength={180}
+            value={title}
+            disabled={saving || deleting}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="What needs to be done?"
+            className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground transition focus:border-foreground/50 focus:ring-2 focus:ring-foreground/10 focus:outline-none disabled:opacity-50"
+          />
+        </div>
+
         {error && (
-          <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-xs text-red-500">
+          <div
+            role="alert"
+            className="mt-3 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-500"
+          >
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="space-y-1.5">
-          <label
-            htmlFor="task-title"
-            className="block font-mono text-[10.5px] font-medium tracking-wider uppercase text-muted-foreground"
-          >
-            Task Title *
-          </label>
-          <input
-            id="task-title"
-            type="text"
-            required
-            autoFocus
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Review homepage wireframe"
-            className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground transition focus:border-foreground/40 focus:outline-none"
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="task-status"
-              className="block font-mono text-[10.5px] font-medium tracking-wider uppercase text-muted-foreground"
-            >
-              Status
-            </label>
-            <select
-              id="task-status"
+        {/* Structured Property Rows */}
+        <div className="mt-4 space-y-3">
+          {/* Status */}
+          <PropertyRow label="Status" icon={<Circle className="h-3.5 w-3.5" />}>
+            <Select
               value={status}
-              onChange={(e) => setStatus(e.target.value as TaskStatus)}
-              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground transition focus:border-foreground/40 focus:outline-none"
+              disabled={saving || deleting}
+              onValueChange={(v) => setStatus(v as TaskStatus)}
             >
-              <option value="todo">To Do</option>
-              <option value="in_progress">In Progress</option>
-              <option value="in_review">In Review</option>
-              <option value="done">Done</option>
-            </select>
-          </div>
+              <SelectTrigger className="h-9 w-full bg-background text-xs">
+                <SelectValue>
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "h-2 w-2 rounded-full",
+                        selectedStatus.dot
+                      )}
+                    />
+                    {selectedStatus.label}
+                  </span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    <span className="inline-flex items-center gap-2 text-xs">
+                      <span className={cn("h-2 w-2 rounded-full", opt.dot)} />
+                      {opt.label}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </PropertyRow>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="task-priority"
-              className="block font-mono text-[10.5px] font-medium tracking-wider uppercase text-muted-foreground"
-            >
-              Priority
-            </label>
-            <select
-              id="task-priority"
-              value={priority}
-              onChange={(e) => setPriority(e.target.value as TaskPriority)}
-              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground transition focus:border-foreground/40 focus:outline-none"
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="urgent">Urgent</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="task-assignee"
-              className="block font-mono text-[10.5px] font-medium tracking-wider uppercase text-muted-foreground"
-            >
-              Assignee
-            </label>
-            <select
-              id="task-assignee"
-              value={assigneeId}
-              onChange={(e) => setAssigneeId(e.target.value)}
-              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground transition focus:border-foreground/40 focus:outline-none"
-            >
-              <option value="">Unassigned</option>
-              {members.map((m) => (
-                <option key={m.userId} value={m.userId}>
-                  {m.fullName} ({m.role === "owner" ? "Owner" : "Client"})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="task-due-date"
-              className="block font-mono text-[10.5px] font-medium tracking-wider uppercase text-muted-foreground"
-            >
-              Due Date
-            </label>
+          {/* Due date */}
+          <PropertyRow
+            label="Due date"
+            icon={<CalendarDays className="h-3.5 w-3.5" />}
+          >
             <input
-              id="task-due-date"
+              aria-label="Due date"
               type="date"
               value={dueDate}
+              min={startDate || undefined}
+              disabled={saving || deleting}
               onChange={(e) => setDueDate(e.target.value)}
-              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground transition focus:border-foreground/40 focus:outline-none"
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs text-foreground shadow-xs transition focus:border-foreground/40 focus:ring-2 focus:ring-foreground/8 focus:outline-none disabled:opacity-50"
             />
+          </PropertyRow>
+
+          {/* Assignee */}
+          <PropertyRow
+            label="Assignee"
+            icon={<UserRound className="h-3.5 w-3.5" />}
+          >
+            <div className="flex items-center gap-2.5">
+              <Select
+                value={assigneeId || "__unassigned__"}
+                disabled={saving || deleting}
+                onValueChange={(v) =>
+                  setAssigneeId(v === "__unassigned__" ? "" : v)
+                }
+              >
+                <SelectTrigger className="h-9 w-52 bg-background text-xs">
+                  <SelectValue>
+                    {selectedAssignee ? (
+                      <span className="inline-flex items-center gap-2">
+                        <UserAvatar
+                          name={selectedAssignee.fullName}
+                          seed={selectedAssignee.userId}
+                          avatarUrl={selectedAssignee.avatarUrl}
+                          size="xs"
+                        />
+                        <span className="truncate">
+                          {selectedAssignee.fullName}
+                        </span>
+                      </span>
+                    ) : (
+                      "Add assignee"
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__unassigned__">
+                    <span className="text-xs text-muted-foreground">
+                      Unassigned
+                    </span>
+                  </SelectItem>
+                  {members.map((m) => (
+                    <SelectItem key={m.userId} value={m.userId}>
+                      <span className="inline-flex items-center gap-2 text-xs">
+                        <UserAvatar
+                          name={m.fullName}
+                          seed={m.userId}
+                          avatarUrl={m.avatarUrl}
+                          size="xs"
+                        />
+                        <span>
+                          {m.fullName}{" "}
+                          <span className="text-muted-foreground">
+                            ({m.role === "owner" ? "Owner" : "Client"})
+                          </span>
+                        </span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {!selectedAssignee && (
+                <span className="text-[11px] text-muted-foreground">
+                  Unassigned
+                </span>
+              )}
+            </div>
+          </PropertyRow>
+
+          {/* Work group / Phase */}
+          <PropertyRow
+            label="Work group"
+            icon={<Tag className="h-3.5 w-3.5" />}
+          >
+            <Select
+              value={phaseValue}
+              disabled={saving || deleting}
+              onValueChange={(v) => setPhase(v === "__none__" ? "" : v)}
+            >
+              <SelectTrigger className="h-8 w-fit min-w-[110px] border-border/80 bg-surface px-2.5 text-xs shadow-none">
+                <SelectValue>{phase.trim() || "No group"}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">
+                  <span className="text-xs text-muted-foreground">
+                    No group
+                  </span>
+                </SelectItem>
+                {allPhaseChoices.map((opt) => (
+                  <SelectItem key={opt} value={opt}>
+                    <span className="text-xs">{opt}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </PropertyRow>
+
+          {/* Priority */}
+          <PropertyRow label="Priority" icon={<Flag className="h-3.5 w-3.5" />}>
+            <Select
+              value={priority}
+              disabled={saving || deleting}
+              onValueChange={(v) => setPriority(v as TaskPriority)}
+            >
+              <SelectTrigger className="h-9 w-full bg-background text-xs">
+                <SelectValue>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-2",
+                      selectedPriority.textClass
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "h-2 w-2 rounded-full",
+                        selectedPriority.dot
+                      )}
+                    />
+                    {selectedPriority.label}
+                  </span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {PRIORITY_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-2 text-xs",
+                        opt.textClass
+                      )}
+                    >
+                      <span className={cn("h-2 w-2 rounded-full", opt.dot)} />
+                      {opt.label}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </PropertyRow>
+
+          {/* Description with @mention support */}
+          <PropertyRow
+            label="Description"
+            icon={<AlignLeft className="h-3.5 w-3.5" />}
+          >
+            <MentionTextarea
+              id="task-modal-description"
+              rows={3}
+              value={description}
+              disabled={saving || deleting}
+              members={members}
+              onChange={setDescription}
+              placeholder="Add context or type @ to tag a member."
+            />
+          </PropertyRow>
+        </div>
+
+        {/* Collapsible + More properties */}
+        <details
+          className="group mt-5 border-t border-border pt-3"
+          open={Boolean(startDate)}
+        >
+          <summary className="flex list-none items-center gap-1.5 py-1 text-xs font-medium text-muted-foreground transition hover:text-foreground cursor-pointer select-none [&::-webkit-details-marker]:hidden">
+            <Plus className="h-3.5 w-3.5" />
+            <span>More properties</span>
+            <ChevronDown className="ml-auto h-3.5 w-3.5 transition-transform duration-200 group-open:rotate-180" />
+          </summary>
+
+          <div className="mt-3 grid grid-cols-1 gap-3 pb-1 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="task-modal-start-date"
+                className="block text-[11px] font-medium text-muted-foreground"
+              >
+                Start date
+              </label>
+              <input
+                id="task-modal-start-date"
+                type="date"
+                value={startDate}
+                max={dueDate || undefined}
+                disabled={saving || deleting}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs text-foreground shadow-xs transition focus:border-foreground/40 focus:ring-2 focus:ring-foreground/8 focus:outline-none disabled:opacity-50"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="task-modal-custom-phase"
+                className="block text-[11px] font-medium text-muted-foreground"
+              >
+                Custom work group
+              </label>
+              <input
+                id="task-modal-custom-phase"
+                type="text"
+                maxLength={60}
+                value={phase}
+                disabled={saving || deleting}
+                onChange={(e) => setPhase(e.target.value)}
+                placeholder="e.g. Planning, Design, Build"
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground shadow-xs transition focus:border-foreground/40 focus:ring-2 focus:ring-foreground/8 focus:outline-none disabled:opacity-50"
+              />
+            </div>
           </div>
-        </div>
+        </details>
 
-        <div className="space-y-1.5">
-          <label
-            htmlFor="task-description"
-            className="block font-mono text-[10.5px] font-medium tracking-wider uppercase text-muted-foreground"
+        {/* Unsaved changes guard */}
+        {discardPrompt && (
+          <section
+            role="alert"
+            className="mt-4 grid grid-cols-[32px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5"
           >
-            Notes / Acceptance Criteria
-          </label>
-          <textarea
-            id="task-description"
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Add context, links, or deliverables for this task..."
-            className="w-full resize-none rounded-lg border border-border bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground transition focus:border-foreground/40 focus:outline-none"
-          />
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-2 border-t border-border pt-4">
-        {isEditing ? (
-          <button
-            type="button"
-            disabled={deleting || saving}
-            onClick={handleDelete}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-red-500 transition hover:bg-red-500/10 disabled:opacity-50 cursor-pointer"
-          >
-            {deleting ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="h-3.5 w-3.5" />
-            )}
-            Delete
-          </button>
-        ) : (
-          <div />
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500"
+            >
+              <AlertTriangle className="h-4 w-4" />
+            </span>
+            <div>
+              <strong className="block text-xs font-semibold text-foreground">
+                Discard unsaved changes?
+              </strong>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                Your edits haven&apos;t been saved. Keep editing, or discard
+                them to close this task.
+              </p>
+            </div>
+            <div className="col-start-2 flex flex-wrap justify-end gap-2 pt-1">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setDiscardPrompt(false)}
+                className="inline-flex h-8 items-center rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition hover:bg-surface cursor-pointer"
+              >
+                Keep editing
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex h-8 items-center rounded-lg bg-red-500/15 px-3 text-xs font-medium text-red-500 transition hover:bg-red-500/25 cursor-pointer"
+              >
+                Discard changes
+              </button>
+            </div>
+          </section>
         )}
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3.5 text-xs font-medium text-foreground transition hover:bg-surface cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={saving || deleting || !title.trim()}
-            className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-xs font-medium shadow-xs transition disabled:opacity-50 cursor-pointer",
-              palette.bg,
-              palette.bgHover
-            )}
-          >
-            {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {isEditing ? "Save Changes" : "Create Task"}
-          </button>
-        </div>
       </div>
+
+      {/* Footer */}
+      {!discardPrompt && (
+        <footer className="flex items-center justify-between gap-3 border-t border-border bg-card px-6 py-4">
+          <div className="flex items-center gap-3">
+            <ProjectTeamAvatars members={members} />
+            {isEditing && (
+              <button
+                type="button"
+                disabled={deleting || saving}
+                onClick={handleDelete}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-red-500 transition hover:bg-red-500/10 disabled:opacity-50 cursor-pointer"
+              >
+                {deleting ? (
+                  <LoadingState>Deleting…</LoadingState>
+                ) : (
+                  <>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Delete</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={saving || deleting}
+              onClick={requestClose}
+              className="inline-flex h-9 items-center rounded-lg border border-border bg-card px-3.5 text-xs font-medium text-foreground transition hover:bg-surface disabled:opacity-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving || deleting || !title.trim()}
+              className="inline-flex h-9 min-w-[74px] items-center justify-center rounded-lg bg-foreground px-4 text-xs font-medium text-background shadow-xs transition hover:opacity-90 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? <LoadingState>Saving…</LoadingState> : "Save"}
+            </button>
+          </div>
+        </footer>
+      )}
     </form>
   );
 }
 
-export function TaskDrawer({
+export function TaskModal({
   open,
   onOpenChange,
   projectId,
   task,
   members,
-  accentColor,
+  phaseOptions,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectId: string;
   task: ProjectTaskItem | null;
   members: ProjectMemberProfile[];
+  phaseOptions?: string[];
   accentColor?: string | null;
 }) {
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex w-full flex-col overflow-y-auto p-0 sm:max-w-md"
-      >
-        <SheetHeader className="border-b border-border px-6 py-5">
-          <SheetTitle className="text-base font-semibold tracking-tight">
-            {task ? "Edit Task" : "New Task"}
-          </SheetTitle>
-          <SheetDescription className="text-xs">
-            {task
-              ? "Update deliverables, priority, assignee, or deadline."
-              : "Assign a deliverable to yourself or your client."}
-          </SheetDescription>
-        </SheetHeader>
+  const mergedPhases = React.useMemo(() => {
+    const set = new Set<string>(DEFAULT_TASK_PHASES);
+    for (const p of phaseOptions ?? []) {
+      if (p.trim()) set.add(p.trim());
+    }
+    return Array.from(set);
+  }, [phaseOptions]);
 
-        <TaskDrawerForm
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        onInteractOutside={(e) => {
+          // Keep clicks on Select portals or accidental backdrop clicks safe
+          const target = e.target as HTMLElement | null;
+          if (target?.closest("[data-slot='select-content']")) {
+            e.preventDefault();
+          }
+        }}
+      >
+        <TaskModalForm
           key={task?.id ?? (open ? "new-open" : "new-closed")}
           projectId={projectId}
           task={task}
           members={members}
-          accentColor={accentColor}
+          phaseOptions={mergedPhases}
           onClose={() => onOpenChange(false)}
         />
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
+
+/** Backwards-compatible alias so existing imports keep working seamlessly. */
+export const TaskDrawer = TaskModal;

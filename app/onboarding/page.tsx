@@ -4,8 +4,8 @@ import { requireUser, getUserWorkspace } from "@/lib/dal/auth";
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 
 export const metadata: Metadata = {
-  title: "Set up your studio — MYStudio",
-  description: "Personalize your MYStudio freelance workspace in seconds.",
+  title: "Set up your studio — ShipDesk",
+  description: "Personalize your ShipDesk freelance workspace in seconds.",
 };
 
 async function OnboardingContent() {

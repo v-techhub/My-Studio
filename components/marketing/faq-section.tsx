@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 
 const faqs = [
   {
-    q: "What is MYStudio?",
-    a: "MYStudio is a minimalist client collaboration and project workspace built for independent freelancers. It brings project messaging, shared tasks, and private file sharing into one organized place so you can stop juggling WhatsApp, Google Drive, Trello, and email.",
+    q: "What is ShipDesk?",
+    a: "ShipDesk is a minimalist client collaboration and project workspace built for independent freelancers. It brings project messaging, shared tasks, and private file sharing into one organized place so you can stop juggling WhatsApp, Google Drive, Trello, and email.",
   },
   {
     q: "How does client onboarding work?",
@@ -24,12 +24,12 @@ const faqs = [
     a: "All uploaded project files are stored in private buckets — never public URLs. Downloads are authorized on the server and served through short-lived signed URLs accessible only to verified project participants.",
   },
   {
-    q: "Is MYStudio free for solo freelancers?",
+    q: "Is ShipDesk free for solo freelancers?",
     a: "Yes. The core solo freelancer workflow — dashboard, clients, project workspaces, private invite links, real-time messaging, tasks, and private files — is free to start with no credit card required.",
   },
   {
-    q: "Does MYStudio include invoicing or AI features?",
-    a: "Not in the MVP. MYStudio is intentionally focused on doing client communication, task tracking, and file sharing exceptionally well without bloated menus or unnecessary distractions.",
+    q: "Does ShipDesk include invoicing or AI features?",
+    a: "Not in the MVP. ShipDesk is intentionally focused on doing client communication, task tracking, and file sharing exceptionally well without bloated menus or unnecessary distractions.",
   },
 ];
 
@@ -43,7 +43,7 @@ export function FaqSection() {
           Frequently Asked Questions
         </h2>
         <p className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground sm:text-base">
-          Answers to common questions about MYStudio and how it works. If you
+          Answers to common questions about ShipDesk and how it works. If you
           have any other questions, please don&apos;t hesitate to reach out.
         </p>
       </BlurFade>

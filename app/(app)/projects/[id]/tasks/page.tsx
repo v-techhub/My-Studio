@@ -25,6 +25,7 @@ async function ProjectTasksContent({
     <ProjectTasksView
       projectId={id}
       myRole={workspace.myRole}
+      currentUserId={user.id}
       tasks={tasks}
       members={workspace.members}
       accentColor={user.profile?.accent_color}

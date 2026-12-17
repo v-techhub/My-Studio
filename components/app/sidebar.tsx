@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import {
   LayoutDashboard,
   Users,
@@ -232,19 +233,13 @@ export function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip={userEmail} asChild>
               <Link href={isClientOnly ? "/projects" : "/settings"}>
-                <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background text-xs font-semibold">
-                  {avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={avatarUrl}
-                      alt={userName}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    userInitials
-                  )}
-                </span>
+                <UserAvatar
+                  name={userName || userInitials}
+                  seed={userEmail || userName}
+                  avatarUrl={avatarUrl}
+                  size="lg"
+                  shape="circle"
+                />
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">{userName}</span>
                   <span className="truncate text-xs text-muted-foreground">

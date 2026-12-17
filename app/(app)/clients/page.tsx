@@ -6,7 +6,7 @@ import { getWorkspaceClients } from "@/lib/dal/clients";
 import { ClientsView } from "@/components/clients/clients-view";
 
 export const metadata: Metadata = {
-  title: "Clients — MYStudio",
+  title: "Clients — ShipDesk",
   description: "Create and manage your client profiles.",
 };
 

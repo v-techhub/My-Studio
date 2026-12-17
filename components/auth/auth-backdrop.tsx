@@ -14,7 +14,7 @@ const VERTEX_SHADER = `
 
 // Raymarched 3D Sculpted Liquid-Glass Swirl on a pure white studio canvas.
 // Produces the huge velvety sky-blue/cobalt diffusion + sleek glossy 3D glass
-// fold crest seen in mystudio_login.mp4, with real-time 3D cursor orbit.
+// fold crest seen in ShipDesk_login.mp4, with real-time 3D cursor orbit.
 const FRAGMENT_SHADER = `
   precision highp float;
 

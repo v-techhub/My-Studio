@@ -106,7 +106,7 @@ export function HeroSection() {
               </div>
               <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-0.5 text-[11px] font-mono text-muted-foreground">
                 <Lock className="h-2.5 w-2.5 text-blue-600" />
-                mystudio.app/projects/northstar-rebrand
+                shipdesk.space/projects/northstar-rebrand
               </div>
               <div className="text-[11px] font-medium text-muted-foreground">
                 Client Workspace

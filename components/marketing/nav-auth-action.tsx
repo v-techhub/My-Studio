@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser, getUserWorkspace } from "@/lib/dal/auth";
+import { UserAvatar } from "@/components/ui/user-avatar";
 
 export function DefaultNavAuthCta() {
   return (
@@ -28,30 +29,19 @@ export async function NavAuthAction() {
   const href = onboardingPending ? "/onboarding" : "/dashboard";
   const label = onboardingPending ? "Onboarding" : "Dashboard";
 
-  const initials = user.fullName
-    .split(/\s+/)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("")
-    .slice(0, 2);
-
   return (
     <div className="flex items-center gap-1.5">
       <Link
         href={href}
         title={user.email}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface text-[11px] font-semibold text-foreground shadow-2xs transition hover:border-blue-500/50"
+        className="inline-flex rounded-full transition hover:ring-2 hover:ring-blue-500/40"
       >
-        {user.avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={user.avatarUrl}
-            alt={user.fullName}
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span>{initials || "MS"}</span>
-        )}
+        <UserAvatar
+          name={user.fullName}
+          seed={user.id}
+          avatarUrl={user.avatarUrl}
+          size="lg"
+        />
       </Link>
 
       <Link

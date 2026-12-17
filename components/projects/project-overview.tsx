@@ -8,6 +8,7 @@ import {
   Activity,
 } from "lucide-react";
 import { InviteClientPanel } from "./invite-client-panel";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { resolveAccent } from "@/lib/accent";
 import type { ProjectWorkspaceData } from "@/lib/dal/projects";
 import type { ProjectInvitationItem } from "@/lib/dal/invitations";
@@ -168,9 +169,12 @@ export function ProjectOverview({
                   className="flex items-center justify-between gap-2"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-[10.5px] font-semibold text-foreground">
-                      {m.fullName.charAt(0).toUpperCase()}
-                    </span>
+                    <UserAvatar
+                      name={m.fullName}
+                      seed={m.userId}
+                      avatarUrl={m.avatarUrl}
+                      size="md"
+                    />
                     <div className="min-w-0">
                       <div className="truncate text-xs font-medium text-foreground">
                         {m.fullName}

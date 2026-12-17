@@ -3,8 +3,8 @@ import { AuthBackdrop } from "@/components/auth/auth-backdrop";
 import { UpdatePasswordForm } from "@/components/auth/update-password-form";
 
 export const metadata: Metadata = {
-  title: "Set new password — MYStudio",
-  description: "Choose a new password for your MYStudio account.",
+  title: "Set new password — ShipDesk",
+  description: "Choose a new password for your ShipDesk account.",
 };
 
 export default function UpdatePasswordPage() {

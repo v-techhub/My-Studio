@@ -30,6 +30,7 @@ export interface ProjectMemberProfile {
   joinedAt: string;
   fullName: string;
   email: string;
+  avatarUrl: string | null;
 }
 
 export interface ProjectWorkspaceData {
@@ -190,7 +191,7 @@ export async function getProjectWorkspace(
       supabase
         .from("project_members")
         .select(
-          "id, user_id, role, joined_at, profile:profiles(full_name, email)"
+          "id, user_id, role, joined_at, profile:profiles(full_name, email, avatar_path)"
         )
         .eq("project_id", projectId)
         .order("joined_at", { ascending: true })
@@ -200,7 +201,11 @@ export async function getProjectWorkspace(
             user_id: string;
             role: ProjectMemberRole;
             joined_at: string;
-            profile: { full_name: string; email: string } | null;
+            profile: {
+              full_name: string;
+              email: string;
+              avatar_path: string | null;
+            } | null;
           }[]
         >(),
       supabase
@@ -239,6 +244,7 @@ export async function getProjectWorkspace(
       m.profile?.email?.split("@")[0] ||
       "Participant",
     email: m.profile?.email ?? "",
+    avatarUrl: m.profile?.avatar_path?.trim() || null,
   }));
 
   const tasks = tasksRes.data ?? [];
