@@ -18,7 +18,8 @@ type PixelDot = {
   phase: number;
 };
 
-const SUPPORT_EMAIL = "hello@shipdesk.space";
+const SUPPORT_EMAIL = "officialvictoradeshina@gmail.com";
+const OWNER_URL = "https://victor-adeshina.vercel.app/";
 
 const footerLinks = {
   Product: [
@@ -36,6 +37,7 @@ const footerLinks = {
   Legal: [
     { label: "Privacy Policy", href: "/privacy" },
     { label: "Terms of Service", href: "/terms" },
+    { label: "Meet the Maker", href: OWNER_URL, external: true },
   ],
 };
 
@@ -92,13 +94,13 @@ export function Footer() {
       const octx = off.getContext("2d");
       if (!octx) return;
 
-      const label = width < 520 ? "SHIPDESK" : "SHIPDESK.SPACE";
-      const fontSize = Math.min(height * 0.64, width / (label.length * 0.62));
+      const label = "SHIPDESK";
+      const fontSize = Math.min(height * 0.72, width / (label.length * 0.64));
       octx.clearRect(0, 0, width, height);
       octx.fillStyle = "#ffffff";
       octx.textAlign = "center";
       octx.textBaseline = "middle";
-      octx.font = `700 ${Math.round(fontSize)}px var(--font-geist-sans), system-ui, sans-serif`;
+      octx.font = `700 ${Math.round(fontSize)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
       octx.fillText(label, width / 2, height * 0.54);
 
       const img = octx.getImageData(0, 0, width, height).data;
@@ -279,11 +281,13 @@ export function Footer() {
               </button>
 
               <Link
-                href="/signup"
+                href={OWNER_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 onClick={() => playUiTick()}
                 className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background px-4 py-2 text-[12.5px] font-medium text-foreground transition hover:bg-surface active:scale-[0.97]"
               >
-                <span>Start free</span>
+                <span>Meet the maker</span>
                 <ArrowUpRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
               </Link>
             </div>
@@ -296,15 +300,23 @@ export function Footer() {
                 <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground/80">
                   {heading}
                 </span>
-                {links.map((item) => (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className="text-muted-foreground no-underline transition-colors hover:text-foreground"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+                {links.map((item) => {
+                  const isExternal = "external" in item && item.external;
+                  return (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      target={isExternal ? "_blank" : undefined}
+                      rel={isExternal ? "noopener noreferrer" : undefined}
+                      className="inline-flex items-center gap-1 text-muted-foreground no-underline transition-colors hover:text-foreground"
+                    >
+                      <span>{item.label}</span>
+                      {isExternal && (
+                        <ArrowUpRight className="size-3 opacity-60" />
+                      )}
+                    </Link>
+                  );
+                })}
               </div>
             ))}
           </div>
@@ -325,9 +337,19 @@ export function Footer() {
 
         {/* Bottom Hairline Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border/60 pb-8 pt-4 text-[11.5px] text-muted-foreground dark:border-white/[0.06]">
-          <span>© 2026 ShipDesk · shipdesk.space</span>
+          <span>
+            © 2026 ShipDesk · Built by{" "}
+            <Link
+              href={OWNER_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground underline-offset-4 hover:underline"
+            >
+              Victor Adeshina
+            </Link>
+          </span>
           <span className="font-mono text-[11px] opacity-75">
-            Hover the pixels above · Built for modern studios
+            Hover the pixels above · shipdesk.space
           </span>
         </div>
       </div>

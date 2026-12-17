@@ -30,6 +30,13 @@ import { AiLiquidOrb } from "@/components/ai/ai-liquid-orb";
 import { UpgradeProModal } from "@/components/app/upgrade-pro-modal";
 import { useWorkspaceTour } from "@/components/tour/workspace-tour";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { LoadingState } from "@/components/ui/thinking-orb";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -116,6 +123,15 @@ export function AppSidebar({
   const [projectsOpen, setProjectsOpen] = React.useState(true);
   const [proModalOpen, setProModalOpen] = React.useState(false);
   const [proCardDismissed, setProCardDismissed] = React.useState(false);
+  const [signOutOpen, setSignOutOpen] = React.useState(false);
+  const [signingOut, setSigningOut] = React.useState(false);
+
+  const handleConfirmSignOut = () => {
+    setSigningOut(true);
+    React.startTransition(async () => {
+      await signOutAction();
+    });
+  };
 
   React.useEffect(() => {
     try {
@@ -538,17 +554,13 @@ export function AppSidebar({
 
               <DropdownMenuSeparator />
 
-              <form action={signOutAction} className="w-full">
-                <DropdownMenuItem
-                  asChild
-                  className="rounded-md text-xs text-red-500 focus:bg-red-500/10 focus:text-red-500 cursor-pointer"
-                >
-                  <button type="submit" className="w-full">
-                    <LogOut className="size-3.5" />
-                    <span>Sign out</span>
-                  </button>
-                </DropdownMenuItem>
-              </form>
+              <DropdownMenuItem
+                onSelect={() => setSignOutOpen(true)}
+                className="rounded-md text-xs text-red-500 focus:bg-red-500/10 focus:text-red-500 cursor-pointer"
+              >
+                <LogOut className="size-3.5" />
+                <span>Sign out</span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -577,6 +589,67 @@ export function AppSidebar({
           studioName={studioName}
         />
       )}
+
+      {/* Apple-Native Sign Out Confirmation Dialog */}
+      <Dialog
+        open={signOutOpen}
+        onOpenChange={(next) => {
+          if (!signingOut) setSignOutOpen(next);
+        }}
+      >
+        <DialogContent className="max-w-[380px] overflow-hidden p-0">
+          <div className="px-6 pt-6 pb-5">
+            <div className="flex items-center gap-3">
+              <UserAvatar
+                name={userName || userInitials}
+                seed={userEmail || userName}
+                avatarUrl={avatarUrl}
+                size="md"
+                shape="circle"
+              />
+              <div className="min-w-0">
+                <DialogTitle className="text-[15px] font-semibold tracking-[-0.02em] text-foreground">
+                  Sign out of ShipDesk?
+                </DialogTitle>
+                <DialogDescription className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {userEmail}
+                </DialogDescription>
+              </div>
+            </div>
+
+            <p className="mt-3.5 text-xs leading-relaxed text-muted-foreground">
+              You&apos;ll be returned to the login screen. Your projects, tasks,
+              and private files stay safely saved in your workspace.
+            </p>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 border-t border-border/70 bg-surface/40 px-6 py-3.5">
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => setSignOutOpen(false)}
+              className="inline-flex h-8.5 items-center rounded-xl border border-border/80 bg-background px-3.5 text-xs font-medium text-foreground transition hover:bg-surface active:scale-[0.97] disabled:opacity-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={handleConfirmSignOut}
+              className="inline-flex h-8.5 min-w-[88px] items-center justify-center gap-1.5 rounded-xl bg-red-600 px-3.5 text-xs font-medium text-white shadow-xs transition hover:bg-red-700 active:scale-[0.97] disabled:opacity-60 cursor-pointer"
+            >
+              {signingOut ? (
+                <LoadingState>Signing out…</LoadingState>
+              ) : (
+                <>
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Sign out</span>
+                </>
+              )}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Sidebar>
   );
 }
